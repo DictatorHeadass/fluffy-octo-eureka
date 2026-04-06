@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garry's Mod Scripts - Wander Worlds</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 50%, #45B7D1 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background elements with GMod theme */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 20%, rgba(255, 107, 107, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(78, 205, 196, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(69, 183, 209, 0.3) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1rem 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        nav a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        nav a:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        nav a.active {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+
+        /* Main container */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+            text-align: center;
+            padding-top: 8rem;
+        }
+
+        /* Page title */
+        .page-title {
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .page-title h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .page-title p {
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 400;
+            max-width: 600px;
+        }
+
+        /* Glass cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 3rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            margin: 2rem 0;
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .glass-card h2 {
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .glass-card h3 {
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .glass-card p {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Status indicator */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 2rem;
+        }
+
+        .status-planning {
+            background: rgba(69, 183, 209, 0.2);
+            border: 1px solid rgba(69, 183, 209, 0.4);
+            color: #45B7D1;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #45B7D1;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Feature grid */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .feature-item {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .feature-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-item h4 {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature-item p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        /* Planned categories */
+        .planned-categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .category-tag {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            padding: 0.75rem 1.5rem;
+            color: white;
+            font-weight: 500;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .category-tag:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0 0.5rem;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: rgba(69, 183, 209, 0.3);
+            border: 1px solid rgba(69, 183, 209, 0.4);
+            color: #45B7D1;
+        }
+
+        .btn-primary:hover {
+            background: rgba(69, 183, 209, 0.4);
+            color: white;
+        }
+
+        /* Footer */
+        .footer {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            nav {
+                top: 1rem;
+                left: 1rem;
+                right: 1rem;
+                transform: none;
+                padding: 0.75rem 1.5rem;
+            }
+
+            nav ul {
+                gap: 1rem;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            nav a {
+                font-size: 0.8rem;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .page-title h1 {
+                font-size: 2.5rem;
+            }
+
+            .page-title p {
+                font-size: 1rem;
+            }
+
+            .glass-card {
+                padding: 2rem;
+                margin: 1rem;
+            }
+
+            .glass-card h2 {
+                font-size: 1.5rem;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .container {
+                padding: 1rem;
+                padding-top: 8rem;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .planned-categories {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* GMod-themed icon */
+        .gmod-icon {
+            font-size: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <ul>
+            <li><a href="../">Home</a></li>
+            <li><a href="../RedM/redm.html">RedM</a></li>
+            <li><a href="../FiveM/fivem.html">FiveM</a></li>
+            <li><a href="../Gmod/garrysmod.html" class="active">Garry's Mod</a></li>
+            <li><a href="../Minecraft/minecraft.html">Minecraft Server</a></li>
+            <li><a href="../docs.html">Documentation</a></li>
+            <li><a href="../about.html">About</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="page-title">
+            <h1>🔧 Garry's Mod Scripts</h1>
+            <p>Custom jobs and utilities for your GMod server</p>
+        </div>
+
+        <div class="glass-card">
+            <div class="status status-planning">
+                <div class="status-indicator"></div>
+                In Planning
+            </div>
+            
+            <h2>
+                <span class="gmod-icon">⚙️</span>
+                Expanding to Garry's Mod
+            </h2>
+            
+            <p>We're excited to announce our upcoming expansion into Garry's Mod scripting! Our team is currently planning and developing a collection of high-quality jobs and utility scripts specifically designed for GMod servers.</p>
+
+            <h3>Available Tools:</h3>
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🔫</div>
+                    <h4>Gun Crafting Calculator</h4>
+                    <p>Calculate crafting costs and sell prices for weapons on ProximityRP server</p>
+                    <a href="gun-calculator.html" class="btn" style="margin-top: 1rem; font-size: 0.9rem;">Use Calculator</a>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🗺️</div>
+                    <h4>Evo City Map</h4>
+                    <p>Interactive map of rp_evocity_redux_v1g — mark dealer spots and explore key locations</p>
+                    <a href="evocity-map.html" class="btn" style="margin-top: 1rem; font-size: 0.9rem;">Open Map</a>
+                </div>
+            </div>
+
+            <h3>Future Development:</h3>
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">💼</div>
+                    <h4>Custom Jobs</h4>
+                    <p>Unique employment opportunities with engaging mechanics and progression systems</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🛠️</div>
+                    <h4>Utility Scripts</h4>
+                    <p>Essential server tools and quality-of-life improvements for players and admins</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🎮</div>
+                    <h4>Roleplay Enhanced</h4>
+                    <p>Scripts designed to enhance roleplay experiences and server immersion</p>
+                </div>
+            </div>
+
+            <h3>Upcoming Categories:</h3>
+            <div class="planned-categories">
+                <div class="category-tag">Jobs & Employment</div>
+                <div class="category-tag">Admin Tools</div>
+                <div class="category-tag">Roleplay Systems</div>
+                <div class="category-tag">Server Utilities</div>
+                <div class="category-tag">Quality of Life</div>
+                <div class="category-tag">Economy Scripts</div>
+            </div>
+
+            <div style="margin-top: 3rem;">
+                <p><strong>Want to stay updated on our GMod development?</strong></p>
+                <p>Join our Discord community to be the first to know when our Garry's Mod scripts are ready, and share your suggestions for what you'd like to see!</p>
+                
+                <div style="margin-top: 2rem;">
+                    <a href="https://discord.wanderworlds.xyz/join" class="btn btn-primary">Join Discord</a>
+                    <a href="../" class="btn">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>&copy; 2025 Wander Worlds. Building the future of GMod scripting.</p>
+    </div>
+
+    <script>
+        // Add some floating particles for GMod ambiance
+        function createParticle() {
+            const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1'];
+            const particle = document.createElement('div');
+            particle.style.position = 'fixed';
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.width = Math.random() * 4 + 2 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.background = colors[Math.floor(Math.random() * colors.length)] + Math.floor(Math.random() * 40 + 10).toString(16);
+            particle.style.borderRadius = '50%';
+            particle.style.pointerEvents = 'none';
+            particle.style.animation = `particle-float ${Math.random() * 12 + 18}s infinite linear`;
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            document.body.appendChild(particle);
+
+            setTimeout(() => {
+                particle.remove();
+            }, 30000);
+        }
+
+        // Particle animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes particle-float {
+                0% { transform: translateY(100vh) translateX(0) rotate(0deg); opacity: 0; }
+                10% { opacity: 1; }
+                90% { opacity: 1; }
+                100% { transform: translateY(-100vh) translateX(80px) rotate(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Create particles periodically
+        setInterval(createParticle, 3500);
+        
+        // Create initial particles
+        for (let i = 0; i < 4; i++) {
+            setTimeout(createParticle, i * 1500);
+        }
+    </script>
+</body>
+</html>

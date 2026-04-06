@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation - Wander Worlds</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background elements */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(120, 219, 226, 0.3) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1rem 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        nav a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        nav a:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        nav a.active {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+
+        /* Main container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 8rem 2rem 4rem;
+            min-height: 100vh;
+        }
+
+        /* Title section */
+        .title-section {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .title-section h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .title-section p {
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 400;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Content sections */
+        .docs-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 3rem;
+            margin-bottom: 4rem;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2rem;
+            height: fit-content;
+            position: sticky;
+            top: 8rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar h3 {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-nav a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            display: block;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-nav a:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .sidebar-nav a.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        /* Main content */
+        .main-content {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 3rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .main-content h2 {
+            color: white;
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .main-content h3 {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 2rem 0 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .main-content h4 {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        .main-content p {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+            font-size: 1rem;
+        }
+
+        .main-content ul, .main-content ol {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+            padding-left: 2rem;
+        }
+
+        .main-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Code blocks */
+        .code-block {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            font-family: 'Courier New', monospace;
+            color: #4ADE80;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .code-block::before {
+            content: attr(data-language);
+            position: absolute;
+            top: 0.5rem;
+            right: 1rem;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        /* Info boxes */
+        .info-box {
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-left: 4px solid #4ADE80;
+        }
+
+        .info-box.warning {
+            background: rgba(251, 191, 36, 0.1);
+            border-color: rgba(251, 191, 36, 0.3);
+            border-left-color: #FBB928;
+        }
+
+        .info-box.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+            border-left-color: #EF4444;
+        }
+
+        .info-box h4 {
+            margin: 0 0 0.75rem 0;
+            color: white;
+        }
+
+        .info-box p {
+            margin: 0;
+        }
+
+        /* Quick links grid */
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .quick-link {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .quick-link:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .quick-link-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .quick-link h3 {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 0 0 0.5rem;
+            border: none;
+            padding: 0;
+        }
+
+        .quick-link p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive design */
+        @media (max-width: 1024px) {
+            .docs-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .sidebar {
+                position: relative;
+                top: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                top: 1rem;
+                left: 1rem;
+                right: 1rem;
+                transform: none;
+                padding: 0.75rem 1.5rem;
+            }
+
+            nav ul {
+                gap: 1rem;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            nav a {
+                font-size: 0.8rem;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .container {
+                padding: 6rem 1rem 2rem;
+            }
+
+            .title-section h1 {
+                font-size: 2.5rem;
+            }
+
+            .main-content, .sidebar {
+                padding: 2rem;
+            }
+
+            .quick-links {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="RedM/redm.html">RedM</a></li>
+            <li><a href="FiveM/fivem.html">FiveM</a></li>
+            <li><a href="Gmod/garrysmod.html">Garry's Mod</a></li>
+            <li><a href="../Minecraft/minecraft.html">Minecraft Server</a></li>
+            <li><a href="docs.html" class="active">Documentation</a></li>
+            <li><a href="about.html">About</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="title-section">
+            <h1>📚 Documentation</h1>
+            <p>Complete guides and resources for our premium scripts</p>
+        </div>
+
+        <div class="docs-grid">
+            <!-- Sidebar Navigation -->
+            <div class="sidebar">
+                <h3>📖 Quick Navigation</h3>
+                <ul class="sidebar-nav">
+                    <li><a href="#getting-started" class="active">Getting Started</a></li>
+                    <li><a href="#installation">Installation Guide</a></li>
+                    <li><a href="#fivem-scripts">FiveM Scripts</a></li>
+                    <li><a href="#redm-scripts">RedM Scripts</a></li>
+                    <li><a href="#gmod-scripts">GMod Scripts</a></li>
+                    <li><a href="#troubleshooting">Troubleshooting</a></li>
+                    <li><a href="#support">Support</a></li>
+                    <li><a href="#faq">FAQ</a></li>
+                </ul>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 id="getting-started">🚀 Getting Started</h2>
+                <p>Welcome to Wander Worlds! Our premium scripts are designed to enhance your gaming experience with high-quality, performance-optimized solutions.</p>
+
+                <div class="quick-links">
+                    <a href="FiveM/fivem.html" class="quick-link">
+                        <span class="quick-link-icon">🚗</span>
+                        <h3>FiveM Scripts</h3>
+                        <p>QBCore compatible scripts for roleplay servers</p>
+                    </a>
+                    <a href="RedM/redm.html" class="quick-link">
+                        <span class="quick-link-icon">🤠</span>
+                        <h3>RedM Scripts</h3>
+                        <p>Wild West scripting solutions (Coming Soon)</p>
+                    </a>
+                    <a href="Gmod/garrysmod.html" class="quick-link">
+                        <span class="quick-link-icon">🔧</span>
+                        <h3>GMod Scripts</h3>
+                        <p>Custom jobs and utilities for Garry's Mod</p>
+                    </a>
+                </div>
+
+                <h3 id="installation">⚙️ Installation Guide</h3>
+                <p>Follow these general steps for installing any of our scripts:</p>
+
+                <h4>Step 1: Download Your Script</h4>
+                <p>After purchase, you'll receive a download link via email. Download the script files to your computer.</p>
+
+                <h4>Step 2: Extract Files</h4>
+                <p>Extract the script folder to your server's resources directory:</p>
+                <div class="code-block" data-language="bash">
+server/
+├── resources/
+│   ├── [esx]/
+│   ├── [qb]/
+│   └── [your-script]/  ← Extract here
+├── server.cfg
+└── ...
+                </div>
+
+                <h4>Step 3: Add to server.cfg</h4>
+                <p>Add the ensure line to your server.cfg file:</p>
+                <div class="code-block" data-language="cfg">
+ensure your-script-name
+                </div>
+
+                <h4>Step 4: Configure Settings</h4>
+                <p>Many scripts include configuration files. Check for config.lua or similar files to customize settings:</p>
+                <div class="code-block" data-language="lua">
+-- Example configuration
+Config = {
+    EnableFeature = true,
+    UpdateInterval = 1000,
+    CustomColor = "#FF6B6B"
+}
+                </div>
+
+                <h4>Step 5: Restart Server</h4>
+                <p>Restart your server or use the refresh command:</p>
+                <div class="code-block" data-language="console">
+refresh
+ensure your-script-name
+                </div>
+
+                <div class="info-box">
+                    <h4>💡 Pro Tip</h4>
+                    <p>Always backup your server before installing new scripts. Check for configuration files to customize colors, positions, and features to match your server's style.</p>
+                </div>
+
+                <h3 id="fivem-scripts">🚗 FiveM Scripts</h3>
+                <p>Our FiveM scripts are designed for QBCore framework and offer seamless integration with your roleplay server.</p>
+
+                <h4>Available Scripts:</h4>
+                <ul>
+                    <li><strong>Ammo HUD</strong> - Modern cyberpunk-style ammo counter with customizable positioning</li>
+                    <li><strong>Cash HUD</strong> - Clean cash display system for real-time money tracking</li>
+                    <li><strong>Mobile Meth Lab</strong> - RV-based laboratory system for flexible criminal roleplay</li>
+                    <li><strong>Taco Job</strong> - Complete taco shop job system for Pablito-Taco MLO</li>
+                    <li><strong>Underground Gun Shop</strong> - Secret weapons marketplace for criminal activities</li>
+                </ul>
+
+                <h4>System Requirements:</h4>
+                <ul>
+                    <li>QBCore Framework (latest version recommended)</li>
+                    <li>MySQL database</li>
+                    <li>Server artifacts 4000+</li>
+                </ul>
+
+                <div class="info-box warning">
+                    <h4>⚠️ Early Development Notice</h4>
+                    <p>I'm new to scripting and constantly improving! While I strive for quality, expect frequent updates and occasional bugs that I'll fix ASAP. Your patience and feedback help me grow as a developer.</p>
+                </div>
+
+                <h3 id="redm-scripts">🤠 RedM Scripts</h3>
+                <p>We're currently developing high-quality RedM scripts for Wild West roleplay servers. Stay tuned for our upcoming releases!</p>
+
+                <div class="info-box">
+                    <h4>🔔 Coming Soon</h4>
+                    <p>Join our Discord to be notified when our RedM scripts are ready for release. We're working on authentic Wild West experiences that will enhance your server.</p>
+                </div>
+
+                <h3 id="gmod-scripts">🔧 GMod Scripts</h3>
+                <p>Our Garry's Mod tools are designed to enhance server management and player experience.</p>
+
+                <h4>Available Tools:</h4>
+                <ul>
+                    <li><strong>Gun Crafting Calculator</strong> - Calculate crafting costs and sell prices for ProximityRP</li>
+                </ul>
+
+                <h4>Planned Development:</h4>
+                <ul>
+                    <li>Custom job systems</li>
+                    <li>Server utilities</li>
+                    <li>Admin tools</li>
+                    <li>Economy scripts</li>
+                </ul>
+
+                <h3 id="troubleshooting">🔧 Troubleshooting</h3>
+                <p>Common issues and their solutions:</p>
+
+                <h4>Script Not Loading</h4>
+                <ol>
+                    <li>Check server console for errors</li>
+                    <li>Verify the script is in the correct resources folder</li>
+                    <li>Ensure the script is added to server.cfg</li>
+                    <li>Restart the server completely</li>
+                </ol>
+
+                <h4>Database Errors</h4>
+                <ol>
+                    <li>Check database connection in your framework config</li>
+                    <li>Ensure all required tables are created</li>
+                    <li>Verify database permissions</li>
+                </ol>
+
+                <h4>Performance Issues</h4>
+                <ol>
+                    <li>Check script configuration files</li>
+                    <li>Adjust update intervals if available</li>
+                    <li>Monitor server performance with profiler</li>
+                </ol>
+
+                <div class="info-box error">
+                    <h4>🚨 Still Having Issues?</h4>
+                    <p>Contact our support team on Discord. Include your server console logs and describe the issue in detail for faster resolution.</p>
+                </div>
+
+                <h3 id="support">💬 Support</h3>
+                <p>We provide comprehensive support for all our premium scripts:</p>
+
+                <ul>
+                    <li><strong>Discord Support</strong> - Join our community for real-time help</li>
+                    <li><strong>Installation Assistance</strong> - We'll help you get scripts working properly</li>
+                    <li><strong>Bug Reports</strong> - Report issues and we'll fix them promptly</li>
+                    <li><strong>Feature Requests</strong> - Suggest improvements and new features</li>
+                </ul>
+
+                <div class="quick-links">
+                    <a href="https://discord.wanderworlds.xyz/join" class="quick-link">
+                        <span class="quick-link-icon">💬</span>
+                        <h3>Discord Support</h3>
+                        <p>Get real-time help from our community</p>
+                    </a>
+                </div>
+
+                <h3 id="faq">❓ Frequently Asked Questions</h3>
+
+                <h4>Do I need to know programming to use your scripts?</h4>
+                <p>No! Our scripts come with detailed installation guides and are designed to work out-of-the-box. Basic server management knowledge is helpful but not required.</p>
+
+                <h4>Are updates included?</h4>
+                <p>Yes! All purchases include frequent updates. As a new developer, I'm constantly learning and improving my scripts. Expect regular updates with new features, optimizations, and bug fixes.</p>
+
+                <h4>What if something breaks?</h4>
+                <p>I'm still learning, so sometimes updates might introduce bugs. However, I'm committed to fixing issues as quickly as possible - usually within hours or days of being reported.</p>
+
+                <h4>Can I modify the scripts?</h4>
+                <p>Our scripts are provided as escrowed files for security and anti-piracy purposes. While you cannot modify the core functionality, many scripts include configuration files that allow you to customize settings, colors, positions, and other options to fit your server's needs.</p>
+
+                <h4>What frameworks do you support?</h4>
+                <p>Currently, we focus on QBCore for FiveM. We're exploring other frameworks based on community demand.</p>
+
+                <h4>Do you offer refunds?</h4>
+                <p>We offer refunds within 24 hours if the script doesn't work as advertised or has major compatibility issues with your server setup.</p>
+
+                <h4>How long does installation support last?</h4>
+                <p>We provide installation support for 45 days after purchase. Our community Discord (hopefully) also offers ongoing assistance.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Smooth scrolling for sidebar links
+        document.querySelectorAll('.sidebar-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Remove active class from all links
+                document.querySelectorAll('.sidebar-nav a').forEach(l => l.classList.remove('active'));
+                // Add active class to clicked link
+                this.classList.add('active');
+                
+                // Smooth scroll to target
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Update active link on scroll
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('[id]');
+            const scrollPos = window.scrollY + 150;
+            
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.offsetHeight;
+                const sectionId = section.getAttribute('id');
+                
+                if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+                    document.querySelectorAll('.sidebar-nav a').forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${sectionId}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                }
+            });
+        });
+
+        // Add floating particles
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.style.position = 'fixed';
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.width = Math.random() * 4 + 2 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.background = `rgba(255, 255, 255, ${Math.random() * 0.3 + 0.1})`;
+            particle.style.borderRadius = '50%';
+            particle.style.pointerEvents = 'none';
+            particle.style.animation = `particle-float ${Math.random() * 10 + 15}s infinite linear`;
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            document.body.appendChild(particle);
+
+            setTimeout(() => {
+                particle.remove();
+            }, 25000);
+        }
+
+        // Particle animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes particle-float {
+                0% { transform: translateY(100vh) translateX(0) rotate(0deg); opacity: 0; }
+                10% { opacity: 1; }
+                90% { opacity: 1; }
+                100% { transform: translateY(-100vh) translateX(100px) rotate(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        setInterval(createParticle, 3000);
+        for (let i = 0; i < 5; i++) {
+            setTimeout(createParticle, i * 1000);
+        }
+    </script>
+</body>
+</html>

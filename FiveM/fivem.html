@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiveM Scripts - Wander Worlds</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background elements */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(120, 219, 226, 0.3) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1rem 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        nav a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        nav a:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        nav a.active {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+
+        /* Main container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 8rem 2rem 4rem;
+        }
+
+        /* Page title */
+        .page-title {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .page-title h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .page-title p {
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 400;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* QBCore badge */
+        .qbcore-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            color: #4ADE80;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 3rem;
+        }
+
+        /* Scripts grid */
+        .scripts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        /* Script card */
+        .script-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            animation: fadeInUp 1s ease-out both;
+        }
+
+        .script-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .script-card:nth-child(1) { animation-delay: 0.1s; }
+        .script-card:nth-child(2) { animation-delay: 0.2s; }
+        .script-card:nth-child(3) { animation-delay: 0.3s; }
+        .script-card:nth-child(4) { animation-delay: 0.4s; }
+        .script-card:nth-child(5) { animation-delay: 0.5s; }
+
+        .script-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .script-card h3 {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .script-category {
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .script-description {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .script-features {
+            margin-bottom: 2rem;
+        }
+
+        .script-features h4 {
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .script-features ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .script-features li {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            padding: 0.25rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .script-features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4ADE80;
+            font-weight: bold;
+        }
+
+        .script-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .script-price {
+            color: white;
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .script-price .currency {
+            color: #4ADE80;
+        }
+
+        .btn-purchase {
+            background: linear-gradient(135deg, #4ADE80, #22C55E);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 222, 128, 0.3);
+        }
+
+        .btn-purchase:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 222, 128, 0.4);
+            background: linear-gradient(135deg, #22C55E, #16A34A);
+        }
+
+        /* Bundle section */
+        .bundle-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 3rem;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+
+        .bundle-section h2 {
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .bundle-section p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .bundle-pricing {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .original-price {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1.5rem;
+            text-decoration: line-through;
+        }
+
+        .bundle-price {
+            color: #4ADE80;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .savings {
+            background: rgba(239, 68, 68, 0.2);
+            color: #EF4444;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            margin-top: 4rem;
+            padding: 2rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            nav {
+                top: 1rem;
+                left: 1rem;
+                right: 1rem;
+                transform: none;
+                padding: 0.75rem 1.5rem;
+            }
+
+            nav ul {
+                gap: 1rem;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            nav a {
+                font-size: 0.8rem;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .container {
+                padding: 6rem 1rem 2rem;
+            }
+
+            .page-title h1 {
+                font-size: 2.5rem;
+            }
+
+            .scripts-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .script-card {
+                padding: 2rem;
+            }
+
+            .script-footer {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: stretch;
+            }
+
+            .btn-purchase {
+                text-align: center;
+            }
+
+            .bundle-pricing {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <ul>
+            <li><a href="../">Home</a></li>
+            <li><a href="../RedM/redm.html">RedM</a></li>
+            <li><a href="../FiveM/fivem.html" class="active">FiveM</a></li>
+            <li><a href="../Gmod/garrysmod.html">Garry's Mod</a></li>
+            <li><a href="../Minecraft/minecraft.html">Minecraft Server</a></li>
+            <li><a href="../docs.html">Documentation</a></li>
+            <li><a href="../about.html">About</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="page-title">
+            <h1>🚗 FiveM Scripts</h1>
+            <p>Premium QBCore scripts for your roleplay server</p>
+            <div class="qbcore-badge">
+                <span>⚡</span>
+                QBCore Compatible
+            </div>
+        </div>
+
+        <div class="scripts-grid">
+            <!-- Ammo HUD Script -->
+            <div class="script-card">
+                <div class="script-header">
+                    <div>
+                        <h3>Ammo HUD</h3>
+                        <div class="script-category">Interface</div>
+                    </div>
+                </div>
+                <div class="script-description">
+                    Clean and customizable ammo display HUD that shows your current ammunition count in style. Perfect for roleplay servers wanting a sleek weapon interface.
+                </div>
+                <div class="script-features">
+                    <h4>Key Features:</h4>
+                    <ul>
+                        <li>Real-time ammo tracking</li>
+                        <li>Customizable positioning</li>
+                        <li>Multiple weapon support</li>
+                        <li>Optimized performance</li>
+                        <li>Easy installation</li>
+                    </ul>
+                </div>
+                <div class="script-footer">
+                    <div class="script-price">
+                        <span class="currency">$</span>5
+                    </div>
+                    <a href="ammo_hud.html" class="btn-purchase">View Details</a>
+                </div>
+            </div>
+
+            <!-- Cash HUD Script -->
+            <div class="script-card">
+                <div class="script-header">
+                    <div>
+                        <h3>[90% Done]Cash HUD</h3>
+                        <div class="script-category">Interface</div>
+                    </div>
+                </div>
+                <div class="script-description">
+                    Clean cash display system that shows your current cash amount in a beautiful, non-intrusive interface. Perfect for keeping track of your money on hand.
+                </div>
+                <div class="script-features">
+                    <h4>Key Features:</h4>
+                    <ul>
+                        <li>Real-time cash updates</li>
+                        <li>Clean minimal design</li>
+                        <li>Smooth animations</li>
+                        <li>QBCore integration</li>
+                        <li>Customizable positioning</li>
+                    </ul>
+                </div>
+                <div class="script-footer">
+                    <div class="script-price">
+                        <span class="currency">$</span>5
+                    </div>
+                    <a href="#" class="btn-purchase">Purchase</a>
+                </div>
+            </div>
+
+            <!-- Mobile Meth Lab Script -->
+            <div class="script-card">
+                <div class="script-header">
+                    <div>
+                        <h3>[45% Done]Mobile Meth Lab</h3>
+                        <div class="script-category">Criminal</div>
+                    </div>
+                </div>
+                <div class="script-description">
+                    RV-based meth lab system where you can attach a laboratory setup to your RV and cook anywhere you want. Set up your operation in any location for flexible criminal roleplay.
+                </div>
+                <div class="script-features">
+                    <h4>Key Features:</h4>
+                    <ul>
+                        <li>RV-based laboratory setup</li>
+                        <li>Cook anywhere you park</li>
+                        <li>Attachable lab equipment</li>
+                        <li>Flexible location system</li>
+                        <li>Full QBCore integration</li>
+                    </ul>
+                </div>
+                <div class="script-footer">
+                    <div class="script-price">
+                        <span class="currency">$</span>5
+                    </div>
+                    <a href="#" class="btn-purchase">Purchase</a>
+                </div>
+            </div>
+
+            <!-- Taco Job Script -->
+            <div class="script-card">
+                <div class="script-header">
+                    <div>
+                        <h3>[95% Done]Taco Job</h3>
+                        <div class="script-category">Employment</div>
+                    </div>
+                </div>
+                <div class="script-description">
+                    Complete taco shop job system designed for the <a href="https://www.gta5-mods.com/maps/taco-restaurant-mlo-add-on-fivem-pablitomamutopaputo" target="_blank" style="color: #4ADE80; text-decoration: none; font-weight: 500;">Pablito-Taco MLO</a>. Work at the taco shop, serve customers, and earn money in this authentic restaurant job experience.
+                </div>
+                <div class="script-features">
+                    <h4>Key Features:</h4>
+                    <ul>
+                        <li>Pablito-Taco MLO compatible</li>
+                        <li>Customer service mechanics</li>
+                        <li>Taco preparation system</li>
+                        <li>Restaurant job workflow</li>
+                        <li>QBCore job integration</li>
+                    </ul>
+                </div>
+                <div class="script-footer">
+                    <div class="script-price">
+                        <span class="currency">$</span>5
+                    </div>
+                    <a href="#" class="btn-purchase">Purchase</a>
+                </div>
+            </div>
+
+            <!-- Underground Gun Shop Script -->
+            <div class="script-card">
+                <div class="script-header">
+                    <div>
+                        <h3>[95% Done]Underground Gun Shop</h3>
+                        <div class="script-category">Criminal</div>
+                    </div>
+                </div>
+                <div class="script-description">
+                    Secret weapons marketplace for underground arms dealing. A simple but effective gun shop system perfect for adding illegal weapon sales to your criminal underworld.
+                </div>
+                <div class="script-features">
+                    <h4>Key Features:</h4>
+                    <ul>
+                        <li>Hidden shop location</li>
+                        <li>Weapon purchasing system</li>
+                        <li>Criminal roleplay focused</li>
+                        <li>QBCore integration</li>
+                        <li>Easy setup and configuration</li>
+                    </ul>
+                </div>
+                <div class="script-footer">
+                    <div class="script-price">
+                        <span class="currency">$</span>5
+                    </div>
+                    <a href="#" class="btn-purchase">Purchase</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bundle Section -->
+        <div class="bundle-section">
+            <h2>🎯 Complete Bundle</h2>
+            <p>Get all 5 premium scripts and save money! Perfect for server owners looking to enhance their roleplay experience with a comprehensive script package.</p>
+            
+            <div class="bundle-pricing">
+                <div class="original-price">$25</div>
+                <div class="bundle-price">$20</div>
+                <div class="savings">Save $5!</div>
+            </div>
+            
+            <a href="#" class="btn-purchase" style="font-size: 1.1rem; padding: 1rem 2rem;">Purchase Bundle</a>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>&copy; 2025 Wander Worlds. Premium scripts for premium servers.</p>
+        <p style="margin-top: 0.5rem; font-size: 0.8rem;">All scripts come with installation support and documentation.</p>
+    </div>
+
+    <script>
+        // Add some floating particles for ambiance
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.style.position = 'fixed';
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.width = Math.random() * 4 + 2 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.background = `rgba(74, 222, 128, ${Math.random() * 0.3 + 0.1})`;
+            particle.style.borderRadius = '50%';
+            particle.style.pointerEvents = 'none';
+            particle.style.animation = `particle-float ${Math.random() * 10 + 15}s infinite linear`;
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            document.body.appendChild(particle);
+
+            setTimeout(() => {
+                particle.remove();
+            }, 25000);
+        }
+
+        // Particle animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes particle-float {
+                0% { transform: translateY(100vh) translateX(0) rotate(0deg); opacity: 0; }
+                10% { opacity: 1; }
+                90% { opacity: 1; }
+                100% { transform: translateY(-100vh) translateX(100px) rotate(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Create particles periodically
+        setInterval(createParticle, 3000);
+        
+        // Create initial particles
+        for (let i = 0; i < 5; i++) {
+            setTimeout(createParticle, i * 1000);
+        }
+    </script>
+</body>
+</html>

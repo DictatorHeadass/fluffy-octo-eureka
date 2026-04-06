@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evo City Map - Wander Worlds</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 50%, #45B7D1 100%);
+            position: relative; overflow-x: hidden;
+        }
+        body::before {
+            content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 20% 20%, rgba(255,107,107,0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(78,205,196,0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(69,183,209,0.3) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite; z-index: -1;
+        }
+        @keyframes float {
+            0%,100% { transform: translateY(0px) rotate(0deg); }
+            50%      { transform: translateY(-20px) rotate(180deg); }
+        }
+        nav {
+            position: fixed; top: 2rem; left: 50%; transform: translateX(-50%); z-index: 1000;
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(20px);
+            border-radius: 50px; border: 1px solid rgba(255,255,255,0.2);
+            padding: 1rem 2rem; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        nav ul { display: flex; list-style: none; gap: 2rem; align-items: center; }
+        nav a {
+            color: rgba(255,255,255,0.9); text-decoration: none; font-weight: 500;
+            font-size: 0.9rem; padding: 0.5rem 1rem; border-radius: 25px; transition: all 0.3s ease;
+        }
+        nav a:hover { background: rgba(255,255,255,0.2); color: white; transform: translateY(-2px); }
+        nav a.active { background: rgba(255,255,255,0.25); color: white; }
+
+        .container {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 2rem; padding-top: 8rem; padding-bottom: 4rem;
+        }
+        .page-title { margin-bottom: 2rem; text-align: center; animation: fadeInUp 0.8s ease-out; }
+        .page-title h1 {
+            font-size: 2.8rem; font-weight: 700; color: white;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.3); margin-bottom: 0.4rem; letter-spacing: -0.02em;
+        }
+        .page-title p { font-size: 1rem; color: rgba(255,255,255,0.75); }
+
+        .glass-card {
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(20px);
+            border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);
+            padding: 1.75rem; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            width: 100%; max-width: 960px; margin: 0.75rem 0;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .controls {
+            display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+        }
+        .marker-badge {
+            background: rgba(255,68,68,0.15); border: 1px solid rgba(255,68,68,0.35);
+            color: #ff8080; padding: 0.35rem 0.9rem; border-radius: 50px;
+            font-size: 0.85rem; font-weight: 600;
+        }
+        .hint-text { color: rgba(255,255,255,0.5); font-size: 0.82rem; margin-left: auto; }
+        .btn {
+            padding: 0.45rem 1.25rem; border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 50px; background: rgba(255,255,255,0.08);
+            color: white; font-size: 0.85rem; font-weight: 500;
+            cursor: pointer; transition: all 0.25s ease;
+        }
+        .btn:hover { background: rgba(255,255,255,0.18); transform: translateY(-1px); }
+        .btn-danger { border-color: rgba(255,80,80,0.4); color: #ff8080; background: rgba(255,80,80,0.1); }
+        .btn-danger:hover { background: rgba(255,80,80,0.2); color: #ff9999; }
+
+        #mapWrap {
+            border-radius: 12px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+        #cityMap { width: 100%; height: auto; display: block; cursor: crosshair; user-select: none; }
+
+        .spots-header {
+            display: flex; align-items: center; gap: 0.75rem;
+            margin-top: 1.5rem; margin-bottom: 0.9rem;
+        }
+        .spots-header h3 { color: white; font-size: 1rem; font-weight: 600; }
+        .spots-count {
+            background: rgba(255,68,68,0.15); border: 1px solid rgba(255,68,68,0.3);
+            color: #ff8080; padding: 0.15rem 0.55rem; border-radius: 50px;
+            font-size: 0.78rem; font-weight: 600;
+        }
+        .spots-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 0.5rem; max-height: 200px; overflow-y: auto;
+        }
+        .spot-item {
+            display: flex; align-items: center; gap: 0.6rem;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px; padding: 0.45rem 0.7rem; cursor: pointer; transition: all 0.2s;
+        }
+        .spot-item:hover { background: rgba(255,80,80,0.12); border-color: rgba(255,80,80,0.3); }
+        .spot-dot {
+            width: 20px; height: 20px; border-radius: 50%;
+            background: #ff4444; border: 2px solid #aa0000; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.65rem; font-weight: 800; color: white;
+        }
+        .spot-label { color: rgba(255,255,255,0.8); font-size: 0.82rem; }
+        .empty-spots { color: rgba(255,255,255,0.45); font-size: 0.85rem; font-style: italic; }
+
+        #tooltip {
+            position: fixed; z-index: 9999; pointer-events: none;
+            background: rgba(5,10,25,0.92); backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.18); border-radius: 8px;
+            color: white; font-size: 0.8rem; padding: 0.4rem 0.75rem;
+            white-space: nowrap; opacity: 0; transition: opacity 0.12s ease;
+            transform: translate(-50%, calc(-100% - 12px));
+        }
+        #tooltip.visible { opacity: 1; }
+
+        .legend-title { color: white; font-size: 0.95rem; font-weight: 600; margin-bottom: 0.9rem; }
+        .legend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 0.55rem; }
+        .legend-item { display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.8); font-size: 0.82rem; }
+        .legend-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+        .map-note { color: rgba(255,255,255,0.4); font-size: 0.77rem; margin-top: 1.25rem; font-style: italic; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            nav { top: 1rem; left: 1rem; right: 1rem; transform: none; padding: 0.75rem 1.5rem; }
+            nav ul { gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+            nav a { font-size: 0.78rem; padding: 0.35rem 0.7rem; }
+            .page-title h1 { font-size: 2rem; }
+            .glass-card { padding: 1.25rem; }
+            .hint-text { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <ul>
+        <li><a href="../">Home</a></li>
+        <li><a href="../RedM/redm.html">RedM</a></li>
+        <li><a href="../FiveM/fivem.html">FiveM</a></li>
+        <li><a href="../Gmod/garrysmod.html" class="active">Garry's Mod</a></li>
+        <li><a href="../Minecraft/minecraft.html">Minecraft Server</a></li>
+        <li><a href="../docs.html">Documentation</a></li>
+        <li><a href="../about.html">About</a></li>
+    </ul>
+</nav>
+
+<div id="tooltip"></div>
+
+<div class="container">
+    <div class="page-title">
+        <h1>Evo City Map</h1>
+        <p>rp_evocity_redux_v1g &nbsp;·&nbsp; ProximityRP Server</p>
+    </div>
+
+    <div class="glass-card">
+        <div class="controls">
+            <span class="marker-badge" id="markerBadge">0 dealer spots</span>
+            <button class="btn btn-danger" onclick="clearAllSpots()">Clear All</button>
+            <span class="hint-text">Click the map to drop a dealer spot &nbsp;·&nbsp; Click a spot to remove it</span>
+        </div>
+        <div id="mapWrap">
+            <svg id="cityMap" viewBox="0 0 880 640" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="spots-header">
+            <h3>Dealer Spots</h3>
+            <span class="spots-count" id="spotsCount">0</span>
+        </div>
+        <div id="spotsList">
+            <p class="empty-spots">No spots placed yet. Click anywhere on the map to mark a dealer location.</p>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="legend-title">Map Legend</div>
+        <div class="legend-grid" id="legendGrid"></div>
+        <p class="map-note">&#9888; Layout is approximate — based on community knowledge of rp_evocity_redux. Building positions may vary from in-game.</p>
+    </div>
+</div>
+
+<script>
+// ─── TYPES ────────────────────────────────────────────────────────────────────
+const TYPES = {
+    gov:          { label: 'Government / P.D.',  fill: '#0e1f50', stroke: '#2a5fcc', text: '#6699ff' },
+    emergency:    { label: 'Emergency Services', fill: '#380a0a', stroke: '#bb2222', text: '#ff6060' },
+    commercial:   { label: 'Commercial',         fill: '#2a1e00', stroke: '#cc9900', text: '#ffcc44' },
+    entertainment:{ label: 'Entertainment',      fill: '#200a3a', stroke: '#8833cc', text: '#bb77ff' },
+    industrial:   { label: 'Industrial',         fill: '#2a1000', stroke: '#cc4400', text: '#ff7733' },
+    residential:  { label: 'Residential',        fill: '#0c2918', stroke: '#1e7040', text: '#44cc77' },
+    recreation:   { label: 'Recreation',         fill: '#0a2a2a', stroke: '#228888', text: '#44cccc' },
+    nature:       { label: 'Nature / Farmland',  fill: '#182808', stroke: '#557711', text: '#88cc33' },
+    water:        { label: 'Lake / Water',       fill: '#071825', stroke: '#1166bb', text: '#44aaee' },
+    utility:      { label: 'Utilities',          fill: '#181830', stroke: '#4455aa', text: '#8899cc' },
+    underground:  { label: 'Underground Access', fill: '#1a1a0e', stroke: '#667700', text: '#aacc33' },
+    slums:        { label: 'Slums',              fill: '#1e1528', stroke: '#7744aa', text: '#aa77ee' },
+    downtown:     { label: 'Downtown',           fill: '#1e1808', stroke: '#887744', text: '#ccbb77' },
+    outskirts:    { label: 'Outskirts',          fill: '#0e0f0a', stroke: '#3a3a22', text: '#777755' },
+};
+
+// ─── BUILDINGS ────────────────────────────────────────────────────────────────
+// Layout: 880×640 SVG
+// Roads: H @ y=125(h15), y=268(h26), y=415(h20), y=510(h13)
+//        V @ x=148(w24), x=372(w30), x=630(w22)
+// Cols:  0→x8-140  |road|  1→x172-364  |road|  2→x402-622  |road|  3→x652-872
+// Rows:  0→y8-117  |road|  1→y140-260  |road|  2→y294-407  |road|  3→y435-502  |road|  4→y523-632
+
+const BUILDINGS = [
+    // ── Row 0: Government District ──────────────────────────────────────
+    { x:8,   y:8,   w:132, h:109, name:'Residential',   sub:'(North-West)',          type:'residential'  },
+    { x:172, y:8,   w:192, h:109, name:'Nexus / P.D.',  sub:'Police & Government HQ',type:'gov',  glow:true },
+    { x:402, y:8,   w:220, h:48,  name:'Fire Department',sub:null,                   type:'emergency'    },
+    { x:402, y:64,  w:220, h:53,  name:'Courthouse',     sub:'& Jail',               type:'gov'          },
+    { x:652, y:8,   w:220, h:109, name:'Parking Garage', sub:'Multi-Level',          type:'utility'      },
+
+    // ── Row 1: Inner City ────────────────────────────────────────────────
+    { x:8,   y:140, w:132, h:120, name:'Skatepark',      sub:null,                   type:'recreation'   },
+    { x:172, y:140, w:192, h:120, name:'Hospital',       sub:'Inner City',           type:'emergency'    },
+    { x:402, y:140, w:110, h:56,  name:'TV Station',     sub:null,                   type:'entertainment'},
+    { x:520, y:140, w:102, h:56,  name:'Car Dealership', sub:null,                   type:'commercial'   },
+    { x:402, y:204, w:110, h:56,  name:'Casino',         sub:'& Theater',            type:'entertainment'},
+    { x:520, y:204, w:102, h:56,  name:'Bank',           sub:'w/ Vault',             type:'commercial'   },
+    { x:652, y:140, w:220, h:120, name:'Industrial',     sub:'Factory District',     type:'industrial'   },
+
+    // ── Row 2: Downtown ──────────────────────────────────────────────────
+    { x:8,   y:294, w:132, h:113, name:'Residential',    sub:'(West)',               type:'residential'  },
+    { x:172, y:294, w:58,  h:42,  name:'Bunker',         sub:'↓',                    type:'underground'  },
+    { x:238, y:294, w:58,  h:42,  name:'Sewers',         sub:'↓',                    type:'underground'  },
+    { x:304, y:294, w:60,  h:42,  name:'Bank Vault',     sub:'↓',                    type:'underground'  },
+    { x:172, y:344, w:192, h:63,  name:'Downtown',       sub:'Shops & Businesses',   type:'downtown'     },
+    { x:402, y:294, w:220, h:113, name:'Slums',          sub:null,                   type:'slums'        },
+    { x:652, y:294, w:220, h:113, name:'Industrial',     sub:'(South)',              type:'industrial'   },
+
+    // ── Row 3: Suburbs ───────────────────────────────────────────────────
+    { x:8,   y:435, w:132, h:67,  name:'Farmland',       sub:'& Fishing Hut',        type:'nature'       },
+    { x:172, y:435, w:192, h:67,  name:'Suburban',       sub:'Residential Area',     type:'residential'  },
+    // Slums Lower and Lake intentionally span rows 3+4 (road draws over them)
+    { x:402, y:435, w:220, h:197, name:'Slums',          sub:'(Lower District)',     type:'slums'        },
+    { x:652, y:435, w:220, h:197, name:'Lake',           sub:null,                   type:'water'        },
+
+    // ── Row 4: Outskirts ─────────────────────────────────────────────────
+    { x:8,   y:523, w:132, h:109, name:'Shooting Range', sub:null,                   type:'recreation'   },
+    { x:172, y:523, w:90,  h:45,  name:'Mine',           sub:'↓',                    type:'underground'  },
+    { x:270, y:523, w:94,  h:109, name:'Outskirts',      sub:null,                   type:'outskirts'    },
+];
+
+// ─── SVG HELPERS ──────────────────────────────────────────────────────────────
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('cityMap');
+
+function el(tag, attrs = {}) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+}
+
+// ─── MAP BUILDER ──────────────────────────────────────────────────────────────
+function buildMap() {
+    // Defs (glow filter)
+    const defs = el('defs');
+    const filt = el('filter', { id:'glow', x:'-30%', y:'-30%', width:'160%', height:'160%' });
+    const blur = el('feGaussianBlur', { in:'SourceGraphic', stdDeviation:'4', result:'blur' });
+    const merge = el('feMerge');
+    merge.appendChild(el('feMergeNode', { in:'blur' }));
+    merge.appendChild(el('feMergeNode', { in:'SourceGraphic' }));
+    filt.appendChild(blur); filt.appendChild(merge);
+    defs.appendChild(filt);
+    svg.appendChild(defs);
+
+    // Background
+    svg.appendChild(el('rect', { x:0, y:0, width:880, height:640, fill:'#0d1422' }));
+
+    // ── Layer 1: Building rects (drawn before roads so roads appear on top) ──
+    const rectsLayer = el('g');
+    BUILDINGS.forEach(b => {
+        const s = TYPES[b.type];
+        const attrs = {
+            x:b.x, y:b.y, width:b.w, height:b.h, rx:3,
+            fill:s.fill, stroke:s.stroke, 'stroke-width':1.5
+        };
+        if (b.glow) attrs.filter = 'url(#glow)';
+        rectsLayer.appendChild(el('rect', attrs));
+
+        // Top accent bar
+        if (b.h >= 48 && b.type !== 'downtown') {
+            rectsLayer.appendChild(el('rect', {
+                x:b.x+5, y:b.y+5, width:b.w-10, height:2, rx:1,
+                fill:s.stroke, opacity:0.45
+            }));
+        }
+
+        // Downtown dashed overlay
+        if (b.type === 'downtown') {
+            rectsLayer.appendChild(el('rect', {
+                x:b.x, y:b.y, width:b.w, height:b.h, rx:3,
+                fill:'none', stroke:s.stroke, 'stroke-width':1.5, 'stroke-dasharray':'6,4'
+            }));
+        }
+
+        // Lake ripples
+        if (b.type === 'water') {
+            const cx = b.x + b.w/2, cy = b.y + b.h * 0.6;
+            [35,55,75].forEach((rx,i) => {
+                rectsLayer.appendChild(el('ellipse', {
+                    cx, cy, rx, ry: rx*0.3,
+                    fill:'none', stroke:'#1a4d88', 'stroke-width':1.2,
+                    opacity: 0.5 - i*0.12
+                }));
+            });
+        }
+    });
+    svg.appendChild(rectsLayer);
+
+    // ── Layer 2: Roads ──────────────────────────────────────────────────────
+    const roadColor = '#080f1c';
+    const roadsLayer = el('g');
+
+    [
+        { x:0,   y:125, w:880, h:15 },
+        { x:0,   y:268, w:880, h:26 },
+        { x:0,   y:415, w:880, h:20 },
+        { x:0,   y:510, w:880, h:13 },
+    ].forEach(r => roadsLayer.appendChild(el('rect', { x:r.x, y:r.y, width:r.w, height:r.h, fill:roadColor })));
+
+    [
+        { x:148, y:0, w:24, h:640 },
+        { x:372, y:0, w:30, h:640 },
+        { x:630, y:0, w:22, h:640 },
+    ].forEach(r => roadsLayer.appendChild(el('rect', { x:r.x, y:r.y, width:r.w, height:r.h, fill:roadColor })));
+
+    // Center dashes on main roads
+    for (let x = 0; x < 880; x += 36) {
+        roadsLayer.appendChild(el('rect', { x, y:278, width:22, height:2, rx:1, fill:'#2c2000' }));
+    }
+    for (let y = 0; y < 640; y += 36) {
+        roadsLayer.appendChild(el('rect', { x:384, y, width:2, height:22, rx:1, fill:'#2c2000' }));
+    }
+
+    // Subtle sidewalk edges on main road
+    ['267','294'].forEach(y =>
+        roadsLayer.appendChild(el('rect', { x:0, y, width:880, height:1, fill:'#15253a' }))
+    );
+    ['371','401'].forEach(x =>
+        roadsLayer.appendChild(el('rect', { x, y:0, width:1, height:640, fill:'#15253a' }))
+    );
+
+    svg.appendChild(roadsLayer);
+
+    // ── Layer 3: Building labels + hit areas ────────────────────────────────
+    const labelsLayer = el('g');
+    BUILDINGS.forEach(b => {
+        const s = TYPES[b.type];
+        const cx = b.x + b.w/2;
+        const cy = b.y + b.h/2;
+        const small = b.h < 55 || b.w < 80;
+        const g = el('g');
+
+        if (small) {
+            // Underground: name on top line, arrow on bottom
+            if (b.type === 'underground' && b.h >= 38) {
+                const t1 = el('text', {
+                    x:cx, y:cy-5, 'text-anchor':'middle', 'dominant-baseline':'middle',
+                    fill:s.text, 'font-size':8, 'font-weight':'700',
+                    'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+                });
+                t1.textContent = b.name;
+                const t2 = el('text', {
+                    x:cx, y:cy+6, 'text-anchor':'middle', 'dominant-baseline':'middle',
+                    fill:s.stroke, 'font-size':10, 'font-weight':'400',
+                    'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+                });
+                t2.textContent = '↓';
+                g.appendChild(t1); g.appendChild(t2);
+            } else {
+                const fs = b.w < 70 ? 7.5 : 8.5;
+                const t = el('text', {
+                    x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'middle',
+                    fill:s.text, 'font-size':fs, 'font-weight':'700',
+                    'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+                });
+                t.textContent = b.name;
+                g.appendChild(t);
+            }
+        } else if (b.sub) {
+            const t1 = el('text', {
+                x:cx, y:cy-7, 'text-anchor':'middle', 'dominant-baseline':'middle',
+                fill:s.text, 'font-size':10.5, 'font-weight':'700',
+                'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+            });
+            t1.textContent = b.name;
+            const t2 = el('text', {
+                x:cx, y:cy+7, 'text-anchor':'middle', 'dominant-baseline':'middle',
+                fill:s.stroke, 'font-size':8, 'font-weight':'400',
+                'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+            });
+            t2.textContent = b.sub;
+            g.appendChild(t1); g.appendChild(t2);
+        } else {
+            const fs = b.w >= 180 ? 11.5 : 10.5;
+            const t = el('text', {
+                x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'middle',
+                fill:s.text, 'font-size':fs, 'font-weight':'700',
+                'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+            });
+            t.textContent = b.name;
+            g.appendChild(t);
+        }
+
+        // Invisible hit rect for tooltip
+        const hit = el('rect', {
+            x:b.x, y:b.y, width:b.w, height:b.h, fill:'rgba(0,0,0,0.001)', stroke:'none'
+        });
+        const tipText = b.name + (b.sub && b.sub !== '↓' ? ' — ' + b.sub : '');
+        hit.addEventListener('mouseenter', e => showTip(e, tipText));
+        hit.addEventListener('mouseleave', hideTip);
+        g.appendChild(hit);
+        labelsLayer.appendChild(g);
+    });
+
+    // Compass rose (bottom-left)
+    const compass = el('g');
+    compass.appendChild(el('circle', { cx:28, cy:612, r:16, fill:'rgba(255,255,255,0.04)', stroke:'#1e3050', 'stroke-width':1 }));
+    compass.appendChild(el('polygon', { points:'28,598 23,614 28,610 33,614', fill:'#3a5a88' }));
+    compass.appendChild(el('polygon', { points:'28,626 23,610 28,614 33,610', fill:'#1e2e3a' }));
+    const nLabel = el('text', { x:28, y:595, 'text-anchor':'middle', fill:'#5577aa', 'font-size':7, 'font-weight':'700', 'font-family':'sans-serif' });
+    nLabel.textContent = 'N';
+    compass.appendChild(nLabel);
+    labelsLayer.appendChild(compass);
+
+    // Map border
+    labelsLayer.appendChild(el('rect', { x:1, y:1, width:878, height:638, fill:'none', stroke:'#1a2840', 'stroke-width':2 }));
+
+    svg.appendChild(labelsLayer);
+}
+
+// ─── TOOLTIP ──────────────────────────────────────────────────────────────────
+const tooltip = document.getElementById('tooltip');
+
+function showTip(e, text) {
+    tooltip.textContent = text;
+    tooltip.style.left = e.clientX + 'px';
+    tooltip.style.top  = e.clientY + 'px';
+    tooltip.classList.add('visible');
+}
+function hideTip() { tooltip.classList.remove('visible'); }
+
+document.addEventListener('mousemove', e => {
+    if (tooltip.classList.contains('visible')) {
+        tooltip.style.left = e.clientX + 'px';
+        tooltip.style.top  = e.clientY + 'px';
+    }
+});
+
+// ─── MARKER SYSTEM ────────────────────────────────────────────────────────────
+let spots = JSON.parse(localStorage.getItem('proxrp_dealer_spots') || '[]');
+let nextId = spots.length > 0 ? Math.max(...spots.map(s => s.id)) + 1 : 1;
+const markersLayer = el('g', { id:'markersLayer' });
+
+function getSVGPoint(e) {
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function drawMarker(x, y, id) {
+    const g = el('g', { 'data-id': id, class:'spot-marker' });
+    g.style.cursor = 'pointer';
+
+    const R = 11;               // circle radius
+    const tipY = y;             // pin tip (on the map)
+    const circleY = y - R*2.8;  // circle center
+
+    // Shadow
+    g.appendChild(el('ellipse', { cx:x, cy:tipY+2, rx:7, ry:2.5, fill:'rgba(0,0,0,0.45)' }));
+
+    // Pin tail
+    g.appendChild(el('polygon', {
+        points:`${x-R*0.6},${circleY+R*0.65} ${x+R*0.6},${circleY+R*0.65} ${x},${tipY}`,
+        fill:'#ee2222'
+    }));
+
+    // Pin circle
+    const circle = el('circle', { cx:x, cy:circleY, r:R, fill:'#ff3333', stroke:'#aa0000', 'stroke-width':1.5 });
+    g.appendChild(circle);
+
+    // Tail outline
+    g.appendChild(el('line', { x1:x-R*0.6, y1:circleY+R*0.65, x2:x, y2:tipY, stroke:'#aa0000', 'stroke-width':1.5, 'stroke-linecap':'round' }));
+    g.appendChild(el('line', { x1:x+R*0.6, y1:circleY+R*0.65, x2:x, y2:tipY, stroke:'#aa0000', 'stroke-width':1.5, 'stroke-linecap':'round' }));
+
+    // White inner dot
+    g.appendChild(el('circle', { cx:x, cy:circleY, r:4.5, fill:'rgba(255,255,255,0.9)' }));
+
+    // Number
+    const numEl = el('text', {
+        x:x, y:circleY+0.5, 'text-anchor':'middle', 'dominant-baseline':'middle',
+        fill:'#cc0000', 'font-size': id > 9 ? 5.5 : 7, 'font-weight':'900',
+        'font-family':'system-ui,sans-serif', 'pointer-events':'none'
+    });
+    numEl.textContent = id;
+    g.appendChild(numEl);
+
+    g.addEventListener('mouseenter', e => {
+        circle.setAttribute('fill', '#ff6666');
+        showTip(e, `Dealer Spot #${id} — click to remove`);
+    });
+    g.addEventListener('mouseleave', () => {
+        circle.setAttribute('fill', '#ff3333');
+        hideTip();
+    });
+    g.addEventListener('click', e => { e.stopPropagation(); removeSpot(id); });
+
+    markersLayer.appendChild(g);
+}
+
+function renderMarkers() {
+    markersLayer.innerHTML = '';
+    spots.forEach(s => drawMarker(s.x, s.y, s.id));
+}
+
+function addSpot(x, y) {
+    const id = nextId++;
+    spots.push({ id, x, y });
+    saveSpots();
+    drawMarker(x, y, id);
+    updateUI();
+}
+
+function removeSpot(id) {
+    spots = spots.filter(s => s.id !== id);
+    saveSpots();
+    renderMarkers();
+    updateUI();
+}
+
+function clearAllSpots() {
+    if (!spots.length) return;
+    spots = []; nextId = 1;
+    saveSpots();
+    renderMarkers();
+    updateUI();
+}
+
+function saveSpots() {
+    localStorage.setItem('proxrp_dealer_spots', JSON.stringify(spots));
+}
+
+function updateUI() {
+    const n = spots.length;
+    document.getElementById('markerBadge').textContent = `${n} dealer spot${n !== 1 ? 's' : ''}`;
+    document.getElementById('spotsCount').textContent = n;
+
+    const list = document.getElementById('spotsList');
+    if (n === 0) {
+        list.innerHTML = '<p class="empty-spots">No spots placed yet. Click anywhere on the map to mark a dealer location.</p>';
+        return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'spots-grid';
+    spots.forEach(s => {
+        const item = document.createElement('div');
+        item.className = 'spot-item';
+        item.title = 'Click to remove';
+        item.innerHTML = `<div class="spot-dot">${s.id}</div><span class="spot-label">Spot #${s.id}</span>`;
+        item.addEventListener('click', () => removeSpot(s.id));
+        grid.appendChild(item);
+    });
+    list.innerHTML = '';
+    list.appendChild(grid);
+}
+
+// ─── CLICK TO PLACE ───────────────────────────────────────────────────────────
+svg.addEventListener('click', e => {
+    const pt = getSVGPoint(e);
+    addSpot(Math.round(pt.x), Math.round(pt.y));
+});
+
+// ─── LEGEND ───────────────────────────────────────────────────────────────────
+function buildLegend() {
+    const grid = document.getElementById('legendGrid');
+    const seen = new Set();
+    BUILDINGS.forEach(b => {
+        if (seen.has(b.type)) return;
+        seen.add(b.type);
+        const s = TYPES[b.type];
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        item.innerHTML = `<div class="legend-dot" style="background:${s.fill};border:1px solid ${s.stroke};"></div><span>${s.label}</span>`;
+        grid.appendChild(item);
+    });
+    // Dealer spot entry
+    const spotItem = document.createElement('div');
+    spotItem.className = 'legend-item';
+    spotItem.innerHTML = `<div class="legend-dot" style="background:#ff3333;border:1px solid #aa0000;border-radius:50%;"></div><span>Dealer Spot</span>`;
+    grid.appendChild(spotItem);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+buildMap();
+svg.appendChild(markersLayer); // markers always on top
+renderMarkers();
+updateUI();
+buildLegend();
+</script>
+</body>
+</html>

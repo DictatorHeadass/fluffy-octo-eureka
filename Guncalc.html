@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gmod Gun Calculator</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #222;
+            color: #eee;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background-color: #333;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            text-align: center;
+            color: #fff;
+        }
+        .tabs {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #555;
+        }
+        .tab-button {
+            padding: 10px 15px;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            color: #ccc;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .tab-button:hover {
+            color: #fff;
+        }
+        .tab-button.active {
+            color: #ffc107;
+            border-bottom: 2px solid #ffc107;
+        }
+        label, select {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            border: none;
+            background-color: #444;
+            color: #eee;
+        }
+        select:focus {
+            outline: none;
+        }
+        #results {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #444;
+            border-radius: 6px;
+        }
+        #results h3 {
+            margin-top: 0;
+            color: #fff;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        li {
+            padding: 5px 0;
+            border-bottom: 1px solid #555;
+        }
+        li:last-child {
+            border-bottom: none;
+        }
+        .cost, .price {
+            font-weight: bold;
+            color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Gmod Gun Calculator</h1>
+
+    <div class="tabs">
+        <button class="tab-button" data-class="Pistols">Pistols</button>
+        <button class="tab-button" data-class="Rifles">Rifles</button>
+        <button class="tab-button" data-class="SMGs">SMGs</button>
+        <button class="tab-button" data-class="Shotguns">Shotguns</button>
+    </div>
+
+    <label for="gun-select">Choose a Gun:</label>
+    <select id="gun-select">
+        <option value="">--Select a Gun--</option>
+    </select>
+
+    <div id="results">
+        <p>Select a gun class and then a gun to see the crafting details.</p>
+    </div>
+</div>
+
+<script>
+    const itemPrices = {
+        "Piece of Plastic": 6,
+        "Sheet Metal (L)": 44,
+        "Chainsaw": 1650,
+        "Gasoline (Quart)": 22,
+        "Metal Rod": 11,
+        "Nails": 39,
+        "Spade": 385,
+        "Paper Bag": 2,
+        "Generator": 550,
+        "Electronics Chip": 55,
+        "Sheet Metal (S)": 22,
+        "Firewood": 3,
+        "Cinder Block": 11,
+        "Grinder Saw": 1650,
+        "2-Stroke Fuel": 165,
+        "Fire Extinguisher": 55,
+        "Roll Paper": 55,
+        "Pumpkin Seed": 6,
+        "Beam": 495,
+        "Piece of Metal": 11,
+        "Carrot Seed": 6,
+        "Knife": 165,
+        "Organic Fertilizer": 33,
+        "Grinder Motor": 220,
+        "Propane Tank (Filled)": 22,
+        "Heavy Metal Wall 1x2": 825,
+        "Metal Polish": 11,
+        "Packing Machine": 16500,
+        "Wooden Board": 6,
+        "Condenser Kit": 550,
+        "Jar Pack": 11,
+        "Cardboard Box": 6,
+        "Soil Sulfur": 17,
+        "Workbench": 330,
+        "Glue": 6,
+        "Cooler Kit": 550,
+        "Machete": 121,
+        "Gardening Pot": 6,
+        "Gardening Bed": 550,
+        "Spotlight": 1100,
+        "Plastic Crate": 11,
+        "Box of Arrows": 825,
+        "Flashlight": 17,
+        "Simple Oil": 28,
+        "Kitty Litter": 17,
+        "Metal Plate 1x2": 11,
+        "Fermentation Barrel": 220,
+        "Disinfectant": 22,
+        "Baseball Bat": 275,
+        "Metal Plate 2x2": 55,
+        "Potato Seed": 6,
+        "Door Lock": 330,
+        "Hammer": 55,
+        "Saw Horse": 11,
+        "Lettuce Seed": 6,
+        "Charcoal": 14,
+        "Zipties": 11,
+        "Paper Towels": 3,
+        "Metal Bucket": 17,
+        "Grinder": 220,
+        "Flattened Cardboard": 3,
+        "Distiller": 1650,
+        "Metal Plate": 22,
+        "Paint Bucket": 11,
+        "Wrench": 275,
+        "Iodine": 22,
+        "Heavy Metal Wall 2x2": 1650,
+        "Iron Bar": 15, 
+        
+        "MR-96 Parts Kit": 900,
+        "M45A1 Parts Kit": 900,
+        "Glock 19 Parts Kit": 900,
+        "CZ 75 SP01 Parts Kit": 900,
+        "IMI Desert Eagle Parts Kit": 4500,
+        "Beretta M9 Parts Kit": 900,
+        "King Cobra Parts Kit": 1800,
+        "Smith & Wesson 659 Parts Kit": 1550,
+        "USP Match Parts Kit": 1700,
+        "Walther P99 Parts Kit": 1450,
+        "AK-103 Parts Kit": 3500,
+        "AR-15 Parts Kit": 3000,
+        "FN FAL Parts Kit": 4000,
+        "Mosin-Nagant Parts Kit": 2000,
+        "Remington Model 700 Parts Kit": 2500,
+        "SKS Parts Kit": 1800,
+        "Benelli Nova Parts Kit": 1400,
+        "Double Barrel Parts Kit": 1500,
+        "Model 1887 Parts Kit": 1500,
+        "Mossberg M500 Parts Kit": 1500,
+        "Remington 870 Parts Kit": 1300,
+        
+        // Prices for SMG parts kits.
+        "MP5A5 Parts Kit": 7000,
+        "MP5-K Parts Kit": 15000,
+        "Tommy Gun Parts Kit": 9500,
+        "Uzi Parts Kit": 6500
+    };
+
+    const gunRecipes = {
+        "Pistols": {
+            "Beretta M9": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "Beretta M9 Parts Kit x 1"],
+            "CZ 75 SP01": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "CZ 75 SP01 Parts Kit x 1"],
+            "IMI Desert Eagle": ["Iron Bar x 10", "Piece of Metal x 20", "Metal Rod x 3", "IMI Desert Eagle Parts Kit x 1", "Metal Polish x 2"],
+            "Glock 19": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "Glock 19 Parts Kit x 1"],
+            "King Cobra": ["Iron Bar x 10", "Piece of Metal x 5", "King Cobra Parts Kit x 1", "Metal Rod x 3", "Metal Polish x 2"],
+            "M45A1": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "M45A1 Parts Kit x 1"],
+            "MR-96": ["Metal Rod x 3", "Piece of Metal x 5", "Metal Polish x 2", "MR-96 Parts Kit x 1"],
+            "Smith & Wesson 659": ["Iron Bar x 5", "Piece of Metal x 5", "Smith & Wesson 659 Parts Kit x 1", "Metal Rod x 2", "Metal Polish x 2"],
+            "USP Match": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "USP Match Parts Kit x 1"],
+            "Walther P99": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "Walther P99 Parts Kit x 1"]
+        },
+        "Rifles": {
+            "AK-103": ["Iron Bar x 20", "Piece of Metal x 20", "AK-103 Parts Kit x 1", "Metal Rod x 2", "Metal Polish x 1"],
+            "AR-15": ["Iron Bar x 10", "Piece of Metal x 10", "Piece of Plastic x 10", "Metal Rod x 2", "Metal Polish x 5", "AR-15 Parts Kit x 1"],
+            "FN FAL": ["Iron Bar x 20", "Piece of Metal x 20", "Metal Rod x 3", "Metal Polish x 10", "FN FAL Parts Kit x 1"],
+            "Mosin-Nagant M91/30": ["Metal Rod x 2", "Piece of Metal x 10", "Metal Polish x 1", "Mosin-Nagant Parts Kit x 1"],
+            "Remington Model 700": ["Iron Bar x 10", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Remington Model 700 Parts Kit x 1"],
+            "SKS": ["Iron Bar x 10", "Piece of Metal x 20", "SKS Parts Kit x 1", "Metal Rod x 2", "Metal Polish x 5"]
+        },
+        "SMGs": {
+            "MP5A5": ["Iron Bar x 15", "Piece of Metal x 20", "Piece of Plastic x 20", "Metal Rod x 2", "Metal Polish x 10", "MP5A5 Parts Kit x 1"],
+            "MP5-K": ["Iron Bar x 15", "Piece of Metal x 20", "Piece of Plastic x 10", "Metal Rod x 2", "Metal Polish x 5", "MP5-K Parts Kit x 1"],
+            "Tommy Gun": ["Iron Bar x 20", "Piece of Metal x 20", "Piece of Plastic x 20", "Metal Rod x 2", "Metal Polish x 10", "Tommy Gun Parts Kit x 1"],
+            "Uzi": ["Iron Bar x 5", "Piece of Metal x 5", "Piece of Plastic x 5", "Metal Rod x 2", "Metal Polish x 10", "Uzi Parts Kit x 1"]
+        },
+        "Shotguns": {
+            "Benelli Nova": ["Iron Bar x 5", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Benelli Nova Parts Kit x 1"],
+            "Double Barrel Shotgun": ["Double Barrel Parts Kit x 1", "Piece of Metal x 20", "Piece of Plastic x 5", "Metal Rod x 2", "Metal Polish x 5"],
+            "Model 1887": ["Iron Bar x 10", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Model 1887 Parts Kit x 1"],
+            "Mossberg M500": ["Iron Bar x 5", "Piece of Metal x 20", "Piece of Plastic x 5", "Metal Rod x 2", "Mossberg M500 Parts Kit x 1", "Metal Polish x 5"],
+            "Remington 870": ["Iron Bar x 5", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Remington 870 Parts Kit x 1"],
+            "Sawed Off Shotgun": ["Iron Bar x 10", "Piece of Metal x 40", "Double Barrel Shotgun x 1"]
+        }
+    };
+
+    function calculateSellPrice(ingredients, profitMarginPercent) {
+        let totalCost = 0;
+        const taxRate = 0.10;
+        
+        for (const item of ingredients) {
+            const parts = item.split(' x ');
+            const itemName = parts[0].trim();
+            const quantity = parts.length > 1 ? parseInt(parts[1]) : 1;
+            
+            // If the ingredient is a crafted item, get its full cost from its recipe
+            let subRecipe = null;
+            for (const category in gunRecipes) {
+                if (gunRecipes[category][itemName]) {
+                    subRecipe = gunRecipes[category][itemName];
+                    break;
+                }
+            }
+            if (subRecipe) {
+                // Recursively calculate the cost of the sub-item
+                const subCost = calculateSellPrice(subRecipe, 0).total_cost;
+                totalCost += parseFloat(subCost) * quantity;
+            } else if (itemName in itemPrices) {
+                let itemPrice = itemPrices[itemName];
+                if (!itemName.includes("Parts Kit")) {
+                    itemPrice = itemPrice + (itemPrice * taxRate);
+                }
+                totalCost += itemPrice * quantity;
+            } else {
+                console.error(`Warning: '${itemName}' not found in the item prices list.`);
+                return null;
+            }
+        }
+
+        const profitAmount = totalCost * (profitMarginPercent / 100);
+        const sellPrice = totalCost + profitAmount;
+        
+        return {
+            total_cost: totalCost.toFixed(2),
+            sell_price: sellPrice.toFixed(2),
+            crafting_needs: ingredients
+        };
+    }
+
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const gunSelect = document.getElementById('gun-select');
+    const resultsDiv = document.getElementById('results');
+
+    function populateDropdown(className) {
+        gunSelect.innerHTML = '<option value="">--Select a Gun--</option>';
+        if (gunRecipes[className]) {
+            const sortedGuns = Object.keys(gunRecipes[className]).sort();
+            sortedGuns.forEach(gun => {
+                const option = document.createElement('option');
+                option.value = gun;
+                option.textContent = gun;
+                gunSelect.appendChild(option);
+            });
+        }
+    }
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            
+            const className = button.dataset.class;
+            populateDropdown(className);
+            resultsDiv.innerHTML = '<p>Select a gun to see the crafting details.</p>';
+        });
+    });
+
+    gunSelect.addEventListener('change', () => {
+        const selectedGun = gunSelect.value;
+        const profitMargin = 40;
+        
+        if (selectedGun) {
+            let recipe = null;
+            for (const category in gunRecipes) {
+                if (gunRecipes[category][selectedGun]) {
+                    recipe = gunRecipes[category][selectedGun];
+                    break;
+                }
+            }
+
+            if (recipe) {
+                const data = calculateSellPrice(recipe, profitMargin);
+                if (data) {
+                    let craftingListHtml = `<ul>`;
+                    data.crafting_needs.forEach(item => {
+                        craftingListHtml += `<li>${item}</li>`;
+                    });
+                    craftingListHtml += `</ul>`;
+
+                    resultsDiv.innerHTML = `
+                        <h3>Crafting Details for ${selectedGun}</h3>
+                        <p><strong>Crafting Cost (with 10% tax):</strong> <span class="cost">$${data.total_cost}</span></p>
+                        <p><strong>Suggested Sell Price (${profitMargin}% Profit):</strong> <span class="price">$${data.sell_price}</span></p>
+                        <h4>Crafting Needs:</h4>
+                        ${craftingListHtml}
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `<p style="color: red;">An error occurred. Please try again.</p>`;
+                }
+            } else {
+                resultsDiv.innerHTML = `<p style="color: red;">Gun not found.</p>`;
+            }
+        } else {
+            resultsDiv.innerHTML = '<p>Select a gun to see the crafting details.</p>';
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const firstTab = document.querySelector('.tab-button');
+        if (firstTab) {
+            firstTab.click();
+        }
+    });
+</script>
+
+</body>
+</html>

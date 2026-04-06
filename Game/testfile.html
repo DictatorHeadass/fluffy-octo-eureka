@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>A New Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-color: #1a1a1a;
+        --panel-color: #2c2c2c;
+        --text-color: #e0e0e0;
+        --primary-accent: #4caf50;
+        --secondary-accent: #ffeb3b;
+        --font-family: 'Poppins', sans-serif;
+    }
+    html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: var(--font-family);
+    }
+    .wrapper {
+        max-width: 500px;
+        margin: 0 auto;
+        padding-bottom: 110px; /* Space for the bottom action bar */
+    }
+    h1, h2, h3 {
+        text-align: center;
+        color: var(--primary-accent);
+        font-weight: 600;
+        margin: 1rem 0;
+    }
+    #statsPanel {
+        background: var(--panel-color);
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        margin: 1rem;
+    }
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+    .stat-label {
+        font-weight: 600;
+    }
+    .stat-value {
+        font-family: monospace;
+        font-size: 1.1em;
+        color: #ccc;
+    }
+    .stat-bar-container { width: 100%; background-color: #444; border-radius: 8px; margin-bottom: 1rem; }
+    .stat-bar { height: 12px; border-radius: 8px; transition: width 0.5s ease-in-out; }
+    #healthBar { background-color: #e74c3c; }
+    #happyBar { background-color: #f1c40f; }
+    #smartsBar { background-color: #3498db; }
+    #looksBar { background-color: #9b59b6; }
+    #mainPanel {
+        padding: 0 1rem;
+    }
+    #eventText {
+        font-size: 1.1rem;
+        margin-bottom: 1rem;
+        padding: 1rem;
+        background: var(--panel-color);
+        border-radius: 12px;
+        min-height: 50px;
+        text-align: center;
+        line-height: 1.5;
+    }
+    #choices button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin-bottom: 0.75rem;
+        font-size: 1.1rem;
+        padding: 1rem;
+        border-radius: 8px;
+        border: 1px solid #444;
+        background-color: var(--panel-color);
+        color: var(--text-color);
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+        font-weight: 600;
+        box-sizing: border-box;
+        line-height: 1.2;
+        text-align: center;
+    }
+    #choices button:hover {
+        background-color: #383838;
+        transform: scale(1.02);
+    }
+    #choices button:disabled {
+        background-color: #222;
+        color: #666;
+        cursor: not-allowed;
+    }
+    #bottomBar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        max-width: 500px;
+        margin: 0 auto;
+        background-color: #212121;
+        padding: 1rem;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+    }
+    #ageUpBtn {
+        font-family: var(--font-family);
+        font-weight: 700;
+        font-size: 1.5rem;
+        padding: 1rem 2.5rem;
+        border-radius: 50px;
+        border: none;
+        background-color: var(--primary-accent);
+        color: white;
+        cursor: pointer;
+        transition: background-color 0.3s, transform 0.2s;
+    }
+    #ageUpBtn:hover {
+        background-color: #5cb85c;
+        transform: scale(1.05);
+    }
+    #lifeSummary { display: none; padding: 2rem; }
+    #lifeSummary button { background-color: var(--primary-accent); color: white; border: none; padding: 1rem; font-size: 1.2rem; border-radius: 8px; cursor: pointer; width: 100%;}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div id="game">
+        <div id="statsPanel">
+            <h3><span id="characterName"></span>, Age <span id="age">0</span></h3>
+            <div class="stat-row">
+                <span class="stat-label">Health</span>
+                <span class="stat-value" id="healthValue"></span>
+            </div>
+            <div class="stat-bar-container"><div id="healthBar" class="stat-bar"></div></div>
+            <div class="stat-row">
+                <span class="stat-label">Happiness</span>
+                <span class="stat-value" id="happyValue"></span>
+            </div>
+            <div class="stat-bar-container"><div id="happyBar" class="stat-bar"></div></div>
+            <div class="stat-row">
+                <span class="stat-label">Smarts</span>
+                <span class="stat-value" id="smartsValue"></span>
+            </div>
+            <div class="stat-bar-container"><div id="smartsBar" class="stat-bar"></div></div>
+            <div class="stat-row">
+                <span class="stat-label">Looks</span>
+                <span class="stat-value" id="looksValue"></span>
+            </div>
+            <div class="stat-bar-container"><div id="looksBar" class="stat-bar"></div></div>
+        </div>
+        <div id="mainPanel">
+            <div id="eventText"></div>
+            <div id="choices"></div>
+        </div>
+    </div>
+
+    <div id="lifeSummary">
+        <h2 id="summaryName"></h2>
+        <p id="summaryCause"></p>
+        <button id="restartBtn">Play Again</button>
+    </div>
+</div>
+
+<div id="bottomBar">
+    <button id="ageUpBtn">Age</button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const gameData = {
+        firstNames: ["Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jessie", "Jamie"],
+        lastNames: ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis"],
+        partTimeJobs: [{name:"Fast Food Worker",wage:10,healthEffect:-5},{name:"Retail Cashier",wage:12,healthEffect:-3},{name:"Dog Walker",wage:15,healthEffect:3,happinessEffect:5}],
+        assets:{'Used Car':{cost:7e3,type:"vehicle",assetClass:"Personal"},'Sports Car':{cost:5e4,type:"vehicle",assetClass:"Personal",yearly_effect:{looks:2,happiness:5}},"Your First Home":{cost:18e4,type:"home",assetClass:"Personal",removes_rent:!0},"Rental Condo":{cost:12e4,type:"property",assetClass:"Investment",rentalIncome:1e4,maintenance:1500},Duplex:{cost:25e4,type:"property",assetClass:"Investment",rentalIncome:22e3,maintenance:3e3},"Commercial Building":{cost:7e5,type:"property",assetClass:"Investment",rentalIncome:6e4,maintenance:1e4}},
+        careers:{"No-Degree":{Corporate:[{name:"Mail Room Clerk",salary:25e3,promotion_req:{smarts:40,performance:3}},{name:"Office Assistant",salary:35e3,promotion_req:{smarts:50,performance:4}},{name:"Receptionist",salary:42e3,promotion_req:null}],"Skilled Trades":[{name:"Apprentice Electrician",salary:38e3,promotion_req:{performance:4}},{name:"Journeyman Electrician",salary:65e3,promotion_req:{performance:5}},{name:"Master Electrician",salary:9e4,promotion_req:null}]},"College-Degree":{Tech:[{name:"IT Support",salary:55e3,promotion_req:{smarts:60,performance:3}},{name:"Junior Developer",salary:75e3,promotion_req:{smarts:75,performance:4}},{name:"Senior Developer",salary:12e4,promotion_req:{smarts:85,performance:5}},{name:"Lead Architect",salary:18e4,promotion_req:null}],Education:[{name:"Teacher's Aide",salary:35e3,promotion_req:{smarts:70,performance:3}},{name:"Teacher",salary:58e3,promotion_req:{smarts:75,performance:4}},{name:"School Principal",salary:95e3,promotion_req:null}]},"Graduate-Degree":{Medical:[{name:"Resident",salary:6e4,promotion_req:{smarts:90,performance:4}},{name:"Doctor",salary:2e5,promotion_req:{smarts:95,performance:5}},{name:"Chief of Medicine",salary:35e4,promotion_req:null}],Law:[{name:"Paralegal",salary:5e4,promotion_req:{smarts:85,performance:3}},{name:"Lawyer",salary:15e4,promotion_req:{smarts:90,performance:5}},{name:"Partner",salary:28e4,promotion_req:null}]}},
+        lifeStages:[{age:0,event:"You are born! Welcome to the world.",choices:[{text:"Begin life",action:"nextYear"}]},{age:5,event:"It's time for kindergarten.",choices:[{text:"Go to school",action:"goToSchool"},{text:"Stay home and play",action:"skipSchool"}]},{age:10,event:"Middle school begins.",choices:[{text:"Focus on studies",action:"studyHard"},{text:"Join the sports team",action:"playSports"}]},{age:16,event:"You can now get a part-time job.",choices:[{text:"Find a Part-Time Job",action:"partTimeJobMenu"},{text:"Focus on School",action:"studyHard"}]},{age:18,event:"You're an adult now. What's your next move?",choices:[{text:"Find a full-time job",action:"findNewJob"},{text:"Go to University",action:"goToCollege"}]},{age:25,event:"A 'quarter-life crisis' hits.",choices:[{text:"Re-evaluate your career",action:"findNewJob"},{text:"Focus on your hobbies",action:"improveHappiness"}]},{age:40,event:"You've hit the big 4-0.",choices:[{text:"Buy a flashy car",action:"buyCarCrisis"},{text:"Get a new look",action:"improveLooks"}]},{age:65,event:"You've reached retirement age.",choices:[{text:"Retire from your job",action:"retire"},{text:"Keep working",action:"workJob"}]}],
+        randomEvents:[{text:"You caught a nasty flu.",effect:()=>{character.health=clampStat(character.health-10)}},{text:"You found a wallet with $200!",effect:()=>{character.money+=200}},{text:"You discover a new passion for painting.",effect:()=>{character.happiness=clampStat(character.happiness+10)}},{text:"Your landlord is increasing the rent.",isApplicable:c=>!c.primaryHome,effect:()=>{character.money-=500;character.happiness-=5}},{text:"Your car broke down.",isApplicable:c=>!!c.vehicle,effect:()=>{character.money-=1e3,character.happiness-=10}},{text:"A rental property needs a major repair.",isApplicable:c=>c.assets.some(a=>"Investment"===gameData.assets[a].assetClass),effect:()=>{character.money-=5e3,character.happiness-=5}},{text:"Your boss praised your recent work.",isApplicable:c=>c.careerTrack,effect:()=>{character.happiness=clampStat(character.happiness+10),character.jobPerformance++}},{text:"Your tenants paid rent on time.",isApplicable:c=>c.assets.some(a=>"Investment"===gameData.assets[a].assetClass),effect:()=>{character.happiness=clampStat(character.happiness+5)}}]
+    };
+    
+    let character = {};
+    const maxStat = 100;
+
+    const gameDiv=document.getElementById("game"),lifeSummaryDiv=document.getElementById("lifeSummary"),restartBtn=document.getElementById("restartBtn"),characterNameSpan=document.getElementById("characterName"),ageSpan=document.getElementById("age"),healthBar=document.getElementById("healthBar"),happyBar=document.getElementById("happyBar"),smartsBar=document.getElementById("smartsBar"),looksBar=document.getElementById("looksBar"),healthValue=document.getElementById("healthValue"),happyValue=document.getElementById("happyValue"),smartsValue=document.getElementById("smartsValue"),looksValue=document.getElementById("looksValue"),eventText=document.getElementById("eventText"),choicesDiv=document.getElementById("choices"),ageUpBtn=document.getElementById("ageUpBtn"),bottomBar=document.getElementById("bottomBar"),summaryName=document.getElementById("summaryName"),summaryCause=document.getElementById("summaryCause");
+    
+    function clampStat(v) { return Math.min(maxStat, Math.max(0, v)); }
+
+    function updateStatsUI() {
+        characterNameSpan.textContent = character.name;
+        ageSpan.textContent = character.age;
+        healthValue.textContent = `${character.health}/${maxStat}`;
+        happyValue.textContent = `${character.happiness}/${maxStat}`;
+        smartsValue.textContent = `${character.smarts}/${maxStat}`;
+        looksValue.textContent = `${character.looks}/${maxStat}`;
+        healthBar.style.width = character.health + '%';
+        happyBar.style.width = character.happiness + '%';
+        smartsBar.style.width = character.smarts + '%';
+        looksBar.style.width = character.looks + '%';
+    }
+
+    function showEvent(text) { eventText.innerHTML = text; }
+    function clearChoices() { choicesDiv.innerHTML = ''; }
+    function showChoices(choices) { clearChoices(); choices.forEach(choice => { const btn = document.createElement('button'); btn.innerHTML = choice.text; if (actions[choice.action]) { btn.onclick = () => actions[choice.action](choice.params); } if(choice.disabled) { btn.disabled = true; } choicesDiv.appendChild(btn); }); }
+    
+    function checkDeath() {
+        if (character.age < 18) return false;
+        if (character.health <= 0) { character.causeOfDeath = "died from poor health."; return true; }
+        if (character.age > 80) { if (Math.random() < (character.age - 80) * 0.08) { character.causeOfDeath = "died of old age."; return true; } }
+        return false;
+    }
+
+    function triggerRandomEvent() { const applicableEvents = gameData.randomEvents.filter(e => !e.isApplicable || e.isApplicable(character)); if (Math.random() < 0.4 && applicableEvents.length > 0) { const ev = applicableEvents[Math.floor(Math.random() * applicableEvents.length)]; ev.effect(); return ev.text; } return "A fairly uneventful year."; }
+    
+    function showMainMenu() {
+        let rentalIncome = 0;
+        character.assets.forEach(assetName => {
+            const asset = gameData.assets[assetName];
+            if (asset.assetClass === 'Investment') { rentalIncome += (asset.rentalIncome - asset.maintenance); }
+        });
+        showEvent(`Money: $${character.money.toLocaleString()}<br>Rental Income: $${rentalIncome.toLocaleString()}/year`);
+        const choices = [ { text: "💼 Job", action: "jobMenu" }, { text: "🏠 Assets", action: "assetsMenu" }, { text: "🧘 Activities", action: "activitiesMenu" }, { text: "❤️ Relationships", action: "showRelationshipsMenu" } ];
+        if (character.age >= 16 && character.age <= 18 && !character.partTimeJob && !character.careerTrack) {
+            choices.unshift({ text: "アルバイト Part-Time Job", action: "partTimeJobMenu" });
+        }
+        showChoices(choices);
+    }
+    
+    function jobMenu() {
+        const choices = [{ text: "Look for a Full-Time Job", action: "findNewJob" }];
+        if (character.careerTrack) {
+            const career = gameData.careers[character.careerTier][character.careerTrack];
+            const nextLevel = career[character.careerLevel + 1];
+            if (nextLevel) {
+                const reqs = nextLevel.promotion_req;
+                const reqParts = [];
+                if (reqs.smarts) reqParts.push(`${reqs.smarts} Smarts`);
+                if (reqs.performance) reqParts.push(`${reqs.performance} Yrs Exp`);
+                choices.push({ text: `Ask for Promotion <br><small>(Req: ${reqParts.join(', ')})</small>`, action: "seekPromotion" });
+            }
+        }
+        choices.push({ text: "⬅️ Back", action: "showMainMenu" });
+        showChoices(choices);
+    }
+    
+    function assetsMenu() {
+        clearChoices();
+        showEvent("Welcome to the Real Estate & Auto Market!");
+        for (const assetName in gameData.assets) {
+            const asset = gameData.assets[assetName];
+            const btn = document.createElement('button');
+            btn.innerHTML = `${assetName} - $${asset.cost.toLocaleString()}`;
+            let hasPersonalAssetOfType = (asset.assetClass === 'Personal' && character.assets.some(a => gameData.assets[a].type === asset.type));
+            if (hasPersonalAssetOfType) { btn.innerHTML += ' (Owned)'; btn.disabled = true; } 
+            else if (character.money < asset.cost) { btn.disabled = true; }
+            btn.onclick = () => buyAsset(assetName);
+            choicesDiv.appendChild(btn);
+        }
+        const backBtn = document.createElement('button');
+        backBtn.textContent = '⬅️ Back';
+        backBtn.onclick = showMainMenu;
+        choicesDiv.appendChild(backBtn);
+    }
+    
+    function activitiesMenu() { 
+        const choices = [{ text: "📚 Education", action: "educationMenu" }, { text: "🏋️ Gym", action: "improveHealth" }, { text: "🌴 Vacation", action: "improveHappiness" }, { text: "💅 Get a Makeover", action: "improveLooks" }, { text: "💖 Find a Partner", action: "findLove" }];
+        choices.push({ text: "⬅️ Back", action: "showMainMenu" });
+        showChoices(choices); 
+    }
+
+    function educationMenu() { 
+        const choices = [
+            { text: `Study at the Library (+2 Smarts)`, action: 'studyAtLibrary'},
+            { text: `Go to University <br><small>(Req: 60 Smarts, $40k)</small>`, action: 'goToCollege', disabled: character.hasCollegeDegree }, 
+            { text: `Go to Graduate School <br><small>(Req: 85 Smarts, $80k)</small>`, action: 'goToGraduateSchool', disabled: !character.hasCollegeDegree || character.hasGraduateDegree }];
+        choices.push({ text: "⬅️ Back", action: "activitiesMenu" });
+        showChoices(choices); 
+    }
+
+    function partTimeJobMenu() { 
+        showEvent("Which part-time job do you want?");
+        const choices = gameData.partTimeJobs.map(job => ({ text: `${job.name} ($${job.wage}/hr)`, action: 'getPartTimeJob', params: job })); 
+        choices.push({ text: "⬅️ Back", action: "showMainMenu" }); 
+        showChoices(choices); 
+    }
+    
+    function showRelationshipsMenu() { 
+        showEvent("Relationships are coming in the next update!"); 
+        setTimeout(showMainMenu, 1500); 
+    }
+
+    function nextYear() {
+        character.age++;
+        if (checkDeath()){ gameOver(); return; }
+        
+        let annualIncome = 0;
+        if (character.careerTrack) {
+            const job = gameData.careers[character.careerTier][character.careerTrack][character.careerLevel];
+            annualIncome += job.salary;
+            character.jobPerformance++;
+        }
+        if (character.partTimeJob) { annualIncome += character.partTimeJob.wage * 10 * 52; }
+        character.assets.forEach(assetName => {
+            const asset = gameData.assets[assetName];
+            if (asset.assetClass === 'Investment') {
+                annualIncome += (asset.rentalIncome - asset.maintenance);
+            }
+        });
+        character.money += annualIncome;
+        
+        let livingExpenses = !character.primaryHome && character.age > 18 ? 5000 : 0;
+        character.money -= livingExpenses;
+        
+        if(character.age < 18) { character.health = clampStat(character.health + 2); } 
+        else if (character.age > 50) { character.health = clampStat(character.health - 2); }
+        if (character.age > 30) character.happiness = clampStat(character.happiness - 1);
+        if (character.money < 0 && character.age > 18) { character.happiness = clampStat(character.happiness - 10); character.health = clampStat(character.health - 5); }
+        
+        updateStatsUI();
+        let stage = gameData.lifeStages.find(s => s.age === character.age);
+
+        if (stage) {
+            ageUpBtn.style.display = 'none';
+            if(character.partTimeJob && stage.age >= 18) { character.partTimeJob = null; }
+            setTimeout(() => { showEvent(stage.event); showChoices(stage.choices); }, 1000);
+        } else {
+            ageUpBtn.style.display = 'block';
+            let eventMsg = triggerRandomEvent();
+            if (annualIncome > 0 && eventMsg === "A fairly uneventful year.") { eventMsg = `You earned $${annualIncome.toLocaleString()} from your salary and investments.`; }
+            showEvent(eventMsg);
+            showMainMenu();
+        }
+    }
+
+    function findNewJob() {
+        clearChoices();
+        showEvent("What kind of career are you looking for?");
+        Object.keys(gameData.careers["No-Degree"]).forEach(trackName => {
+            const btn = document.createElement('button');
+            btn.textContent = `(No Degree) ${trackName}`;
+            btn.onclick = () => getFullTimeJob("No-Degree", trackName);
+            choicesDiv.appendChild(btn);
+        });
+        Object.keys(gameData.careers["College-Degree"]).forEach(trackName => {
+            const btn = document.createElement('button');
+            btn.textContent = `(College) ${trackName}`;
+            btn.onclick = () => getFullTimeJob("College-Degree", trackName);
+            if (!character.hasCollegeDegree) btn.disabled = true;
+            choicesDiv.appendChild(btn);
+        });
+        Object.keys(gameData.careers["Graduate-Degree"]).forEach(trackName => {
+            const btn = document.createElement('button');
+            btn.textContent = `(Graduate) ${trackName}`;
+            btn.onclick = () => getFullTimeJob("Graduate-Degree", trackName);
+            if (!character.hasGraduateDegree) btn.disabled = true;
+            choicesDiv.appendChild(btn);
+        });
+        const backBtn = document.createElement('button');
+        backBtn.textContent = '⬅️ Back'; backBtn.onclick = jobMenu; choicesDiv.appendChild(backBtn);
+    }
+    
+    function getFullTimeJob(tier, trackName) {
+        character.careerTier = tier;
+        character.careerTrack = trackName;
+        character.careerLevel = 0;
+        character.jobPerformance = 0;
+        character.partTimeJob = null;
+        const job = gameData.careers[tier][trackName][0];
+        showEvent(`You were hired as a ${job.name}.`);
+        setTimeout(jobMenu, 1500);
+    }
+    
+    function getPartTimeJob(job) { character.partTimeJob = job; showEvent(`You started working as a ${job.name}.`); setTimeout(nextYear, 1500); }
+    function workJob() { showEvent("Your salary is now paid automatically each year. Your job performance increases automatically too."); setTimeout(showMainMenu, 2500); }
+
+    function seekPromotion() {
+        const career = gameData.careers[character.careerTier][character.careerTrack];
+        const nextLevel = career[character.careerLevel + 1];
+        if (nextLevel && character.smarts >= nextLevel.promotion_req.smarts && character.jobPerformance >= nextLevel.promotion_req.performance) {
+            character.careerLevel++;
+            character.jobPerformance = 0;
+            showEvent(`Success! You've been promoted to ${nextLevel.name}!`);
+        } else {
+            showEvent("Your boss thinks you're not ready yet.");
+        }
+        setTimeout(jobMenu, 2000);
+    }
+    
+    function improveStat(stat, amount, cost) {
+        if (character.money >= cost) {
+            character.money -= cost;
+            character[stat] = clampStat(character[stat] + amount);
+            showEvent(`You improved your ${stat}.`);
+            updateStatsUI();
+        } else {
+            showEvent("Not enough money.");
+        }
+        setTimeout(activitiesMenu, 1500);
+    }
+
+    // --- ADDED BACK: improveStat helper functions ---
+    function improveHealth() { improveStat('health', 10, 500); }
+    function improveHappiness() { improveStat('happiness', 15, 1000); }
+    function improveSmarts() { improveStat('smarts', 5, 300); } // Made a bit more expensive
+    function improveLooks() { improveStat('looks', 12, 750); }
+    function studyAtLibrary() { improveStat('smarts', 2, 0); } // Free option
+
+    function findLove() { showEvent("This feature is coming soon!"); setTimeout(activitiesMenu, 1500); }
+    
+    function buyAsset(assetName) {
+        const asset = gameData.assets[assetName];
+        if (character.money < asset.cost) { showEvent("You can't afford that."); setTimeout(assetsMenu, 1500); return; }
+        character.money -= asset.cost;
+        character.assets.push(assetName);
+        if(asset.assetClass === 'Personal') {
+            if(asset.type === 'vehicle') character.vehicle = assetName;
+            if(asset.type === 'home') character.primaryHome = assetName;
+        }
+        showEvent(`You bought a ${assetName}!`);
+        updateStatsUI();
+        setTimeout(assetsMenu, 1500);
+    }
+    
+    function goToSchool() { character.smarts = clampStat(character.smarts + 8); character.happiness = clampStat(character.happiness - 3); nextYear(); }
+    function skipSchool() { character.smarts = clampStat(character.smarts - 5); character.happiness = clampStat(character.happiness + 8); nextYear(); }
+    function studyHard() { character.smarts = clampStat(character.smarts + 10); character.happiness = clampStat(character.happiness - 4); nextYear(); }
+    function playSports() { character.health = clampStat(character.health + 10); character.happiness = clampStat(character.happiness + 5); nextYear(); }
+    function hangOut() { character.happiness = clampStat(character.happiness + 8); nextYear(); }
+    function partyAllNight() { character.happiness = clampStat(character.happiness + 15); character.health = clampStat(character.health - 10); nextYear(); }
+    function goToCollege() { const cost = 40000; if (character.money < cost || character.smarts < 60) { showEvent("You don't meet the requirements for university."); } else { character.money -= cost; character.smarts = clampStat(character.smarts + 25); character.hasCollegeDegree = true; showEvent("You graduated from university!"); character.age += 3; } setTimeout(nextYear, 2000); }
+    function goToGraduateSchool() { const cost = 80000; if (character.money < cost || character.smarts < 85) { showEvent("You don't meet the requirements for graduate school."); } else { character.money -= cost; character.smarts = clampStat(character.smarts + 15); character.hasGraduateDegree = true; showEvent("You completed graduate school!"); character.age += 1; } setTimeout(nextYear, 2000); }
+    function travel() { const cost = 5000; if (character.money < cost) { showEvent("You can't afford to travel."); } else { character.money -= cost; character.happiness = clampStat(character.happiness + 30); showEvent("You spent a year traveling the world!"); } setTimeout(nextYear, 2000); }
+    function buyCarCrisis() { const carName = 'Sports Car'; if (character.money >= gameData.assets[carName].cost && !character.vehicle) { buyAsset(carName); showEvent("You bought a flashy sports car!"); } else { showEvent("You either can't afford a crisis car or already have one."); setTimeout(nextYear, 2000); } }
+    function retire() { character.careerTrack = null; character.careerTier = null; character.happiness = clampStat(character.happiness + 20); nextYear(); }
+    
+    const actions = {
+        nextYear, showMainMenu, jobMenu, assetsMenu, activitiesMenu, educationMenu, partTimeJobMenu, findNewJob, getPartTimeJob, getFullTimeJob,
+        improveHealth, improveHappiness, improveSmarts, improveLooks, findLove, studyAtLibrary, buyAsset, workJob,
+        seekPromotion, goToCollege, goToGraduateSchool, goToSchool, skipSchool, studyHard, playSports, hangOut,
+        partyAllNight, travel, buyCarCrisis, retire, showRelationshipsMenu
+    };
+
+    function gameOver() { gameDiv.style.display = 'none'; bottomBar.style.display = 'none'; lifeSummaryDiv.style.display = 'block'; summaryName.textContent = `In Memory of ${character.name}`; summaryCause.textContent = `At the age of ${character.age}, ${character.name} ${character.causeOfDeath}`; }
+
+    function initializeGame() {
+        let name = '';
+        while (!name || name.trim().length === 0 || name.length > 20) {
+            name = prompt("Please enter your character's name (1-20 characters):");
+            if (name === null) { document.body.innerHTML = '<h1>You canceled.</h1>'; return; }
+        }
+        character = {
+            name: name.trim(), age: -1, health: 80, happiness: 70, smarts: 30 + Math.floor(Math.random() * 40),
+            looks: 30 + Math.floor(Math.random() * 40), money: 0, alive: true, 
+            hasCollegeDegree: false, hasGraduateDegree: false,
+            careerTier: null, careerTrack: null, careerLevel: 0, partTimeJob: null,
+            jobPerformance: 0, assets: [], vehicle: null, primaryHome: null,
+            causeOfDeath: 'passed away peacefully.',
+        };
+        gameDiv.style.display = 'block';
+        bottomBar.style.display = 'flex';
+        lifeSummaryDiv.style.display = 'none';
+        nextYear();
+    }
+    
+    restartBtn.onclick = () => { initializeGame(); };
+    ageUpBtn.onclick = () => { nextYear(); };
+    initializeGame();
+});
+</script>
+
+</body>
+</html>

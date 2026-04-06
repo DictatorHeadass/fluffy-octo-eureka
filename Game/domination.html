@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dominion: Land Takeover</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6"></script>
+
+    <style>
+        /* --- CORE STYLES & LAYOUT --- */
+        :root {
+            --bg-primary: #1a1a1c;
+            --bg-secondary: #2c2c30;
+            --bg-tertiary: #3a3a40;
+            --text-primary: #f0f0f0;
+            --text-secondary: #a0a0a0;
+            --accent-blue: #4a90e2;
+            --accent-green: #50e3c2;
+            --accent-red: #e25a4a;
+            --accent-yellow: #f5a623;
+            --border-color: #4a4a50;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- GAME CONTAINER & CANVAS --- */
+        #game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        #game-canvas {
+            background-color: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            cursor: default;
+        }
+
+        /* --- UI BAR --- */
+        #ui-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 1000px;
+            background-color: var(--bg-secondary);
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .ui-section {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .ui-section.center {
+            justify-content: center;
+        }
+        
+        .ui-section.right {
+            justify-content: flex-end;
+        }
+
+        .info-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .info-display .icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        #info-panel {
+            min-width: 250px;
+        }
+        
+        #info-panel .owner-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid var(--text-primary);
+            margin-right: 4px;
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            background-color: var(--accent-blue);
+            color: var(--text-primary);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            position: relative;
+        }
+        
+        .btn:hover {
+            background-color: #63a4ff;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn.feedback {
+            animation: feedback-pulse 0.4s ease;
+        }
+
+        @keyframes feedback-pulse {
+            0% { background-color: var(--accent-green); }
+            100% { background-color: var(--accent-blue); }
+        }
+
+        /* --- MODALS & TUTORIAL --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h1 { font-size: 32px; margin-bottom: 10px; }
+        .modal-content h2 { font-size: 28px; margin-bottom: 24px; }
+        .modal-content p { font-size: 18px; color: var(--text-secondary); margin-bottom: 30px; max-width: 400px; }
+        
+        #difficulty-selection { display: flex; gap: 15px; justify-content: center; }
+        #difficulty-selection .btn { background-color: var(--bg-tertiary); width: 120px; }
+        #difficulty-selection .btn:hover { background-color: var(--accent-blue); }
+        #end-game-modal .btn { margin-top: 20px; }
+        .hidden { display: none; }
+
+        #tutorial-panel {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(44, 44, 48, 0.9);
+            padding: 15px 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            z-index: 500;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            color: var(--accent-yellow);
+        }
+
+        #tutorial-panel .key-hint {
+            display: inline-block;
+            background-color: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            margin: 0 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="tutorial-panel" class="hidden"></div>
+        <canvas id="game-canvas" width="1000" height="700"></canvas>
+        <div id="ui-bar">
+            <div class="ui-section">
+                <span id="player-info">Player 1</span>
+            </div>
+            <div class="ui-section center">
+                 <div id="info-panel" class="info-display">
+                    </div>
+            </div>
+            <div class="ui-section right">
+                <button id="end-turn-btn" class="btn">End Turn</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="start-game-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h1>Dominion</h1>
+            <p>Your goal is to achieve total domination by capturing all territories on the map.</p>
+            <h2>Select Difficulty</h2>
+            <div id="difficulty-selection">
+                <button class="btn" data-difficulty="1">Easy</button>
+                <button class="btn" data-difficulty="2">Normal</button>
+                <button class="btn" data-difficulty="3">Hard</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="end-game-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 id="end-game-message">You Win!</h2>
+            <button id="restart-btn" class="btn">Play Again</button>
+        </div>
+    </div>
+
+<script>
+/**
+ * Game Core Logic
+ * Encapsulated in an IIFE to avoid polluting the global namespace.
+ */
+(function() {
+    'use strict';
+
+    // --- DOM ELEMENTS ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const infoPanelEl = document.getElementById('info-panel');
+    const endTurnBtn = document.getElementById('end-turn-btn');
+    const startGameModal = document.getElementById('start-game-modal');
+    const endGameModal = document.getElementById('end-game-modal');
+    const difficultySelector = document.getElementById('difficulty-selection');
+    const endGameMessageEl = document.getElementById('end-game-message');
+    const restartBtn = document.getElementById('restart-btn');
+    const tutorialPanel = document.getElementById('tutorial-panel');
+    const playerInfoEl = document.getElementById('player-info');
+
+    // --- GAME STATE ---
+    let gameState = {
+        players: [],
+        territories: [],
+        delaunay: null,
+        gameRunning: false,
+        turn: 0,
+        humanPlayerId: 0,
+        selectedTerritory: null,
+        isDragging: false,
+        dragStartTerritory: null,
+        lastMouseEvent: null,
+    };
+
+    // --- GAME CONFIGURATION ---
+    const CONFIG = {
+        DIFFICULTY: {
+            1: { name: 'Easy', territories: 25, aiPlayers: 2 },
+            2: { name: 'Normal', territories: 35, aiPlayers: 3 },
+            3: { name: 'Hard', territories: 45, aiPlayers: 4 },
+        },
+        PLAYER_COLORS: ['#4a90e2', '#e25a4a', '#50e3c2', '#9013fe', '#f5a623'],
+        NEUTRAL_COLOR: '#555555',
+        STROKE_COLOR: '#1a1a1c',
+        TROOPS_PER_TURN: 1,
+        CAPITAL_BONUS_TROOPS: 2,
+    };
+    
+    // --- TUTORIAL MANAGER ---
+    const tutorialManager = {
+        isActive: false,
+        step: 0,
+        steps: [
+            { text: "This is your capital. Select it by clicking on it.", condition: () => gameState.selectedTerritory?.isCapital && gameState.selectedTerritory?.owner === gameState.humanPlayerId },
+            { text: "Attack a neutral territory by clicking an adjacent gray area.", condition: (t1, t2) => t1?.owner === gameState.humanPlayerId && t2?.owner === null },
+            { text: `Good job! Now click <span class='key-hint'>End Turn</span> to reinforce all your territories with new troops.`, condition: () => gameState.turn > 1 }
+        ],
+        start: function() { this.isActive = true; this.step = 0; this.updatePanel(); tutorialPanel.classList.remove('hidden'); },
+        updatePanel: function() { if (!this.isActive) return; tutorialPanel.innerHTML = this.steps[this.step].text; },
+        checkCondition: function(t1, t2) { if (!this.isActive || this.step >= this.steps.length) return; if (this.steps[this.step].condition(t1, t2)) this.nextStep(); },
+        nextStep: function() { this.step++; if (this.step >= this.steps.length) this.end(); else this.updatePanel(); },
+        end: function() { this.isActive = false; tutorialPanel.classList.add('hidden'); }
+    };
+
+    // --- CLASS DEFINITIONS ---
+    class Player {
+        constructor(id, isHuman = false) {
+            this.id = id;
+            this.isHuman = isHuman;
+            this.color = CONFIG.PLAYER_COLORS[id];
+            this.isEliminated = false;
+        }
+    }
+
+    class Territory {
+        constructor(id, x, y, path) {
+            this.id = id;
+            this.owner = null;
+            this.troops = 0;
+            this.isCapital = false;
+            this.x = x;
+            this.y = y;
+            this.path = path;
+            this.neighbors = new Set();
+        }
+    }
+
+    // --- EVENT LISTENERS ---
+    function setupEventListeners() {
+        difficultySelector.addEventListener('click', handleDifficultySelection);
+        restartBtn.addEventListener('click', () => location.reload());
+        endTurnBtn.addEventListener('click', handleEndTurn);
+        canvas.addEventListener('mousedown', handleMouseDown);
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    // --- GAME INITIALIZATION ---
+    function init(difficulty) {
+        if (typeof d3 === 'undefined' || typeof d3.Delaunay === 'undefined') {
+            alert('Error: The map library (d3-delaunay) could not be loaded. Please check your internet connection and try again.');
+            return;
+        }
+
+        const settings = CONFIG.DIFFICULTY[difficulty];
+        gameState.gameRunning = true;
+        gameState.players = [];
+        gameState.territories = [];
+        gameState.turn = 1;
+        gameState.selectedTerritory = null;
+        
+        gameState.players.push(new Player(0, true));
+        for (let i = 1; i <= settings.aiPlayers; i++) {
+            gameState.players.push(new Player(i, false));
+        }
+
+        generateMap(settings.territories);
+        
+        const startingPositions = getShuffledTerritoryIds();
+        gameState.players.forEach((player) => {
+            const capitalTerritoryId = startingPositions.pop();
+            if (capitalTerritoryId === undefined) return;
+            const capital = gameState.territories[capitalTerritoryId];
+            capital.owner = player.id;
+            capital.troops = 10;
+            capital.isCapital = true;
+        });
+        
+        gameState.territories.forEach(t => {
+            if (t.owner === null) t.troops = Math.floor(Math.random() * 6) + 1;
+        });
+
+        startGameModal.classList.add('hidden');
+        tutorialManager.start();
+        updateUI();
+        requestAnimationFrame(draw);
+    }
+    
+    function generateMap(numTerritories) {
+        const { width, height } = canvas;
+        const sites = Array.from({ length: numTerritories }, () => [
+            Math.random() * width,
+            Math.random() * height
+        ]);
+        
+        gameState.delaunay = d3.Delaunay.from(sites);
+        const voronoi = gameState.delaunay.voronoi([0, 0, width, height]);
+
+        gameState.territories = sites.map((site, id) => {
+            const polygon = voronoi.cellPolygon(id);
+            const path = new Path2D();
+            if (polygon && polygon.length > 0) {
+                path.moveTo(polygon[0][0], polygon[0][1]);
+                for (let i = 1; i < polygon.length; i++) {
+                    path.lineTo(polygon[i][0], polygon[i][1]);
+                }
+                path.closePath();
+            }
+            return new Territory(id, site[0], site[1], path);
+        });
+
+        for (let i = 0; i < numTerritories; i++) {
+            for (const neighborId of gameState.delaunay.neighbors(i)) {
+                gameState.territories[i].neighbors.add(neighborId);
+            }
+        }
+    }
+
+    // --- GAME LOOP & DRAWING ---
+    function draw() {
+        if (!gameState.gameRunning && !endGameModal.classList.contains('hidden')) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        gameState.territories.forEach(t => {
+            if (!t.path) return;
+            ctx.fillStyle = t.owner !== null ? gameState.players[t.owner].color : CONFIG.NEUTRAL_COLOR;
+            ctx.fill(t.path);
+            
+            ctx.strokeStyle = CONFIG.STROKE_COLOR;
+            ctx.lineWidth = 3;
+            if (gameState.selectedTerritory && gameState.selectedTerritory.id === t.id) {
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 4;
+            } else if (gameState.selectedTerritory && gameState.selectedTerritory.neighbors.has(t.id)) {
+                 ctx.strokeStyle = '#FFFFFF';
+                 ctx.lineWidth = 2;
+                 ctx.setLineDash([8, 8]);
+            }
+            ctx.stroke(t.path);
+            ctx.setLineDash([]);
+        });
+
+        gameState.territories.forEach(drawTerritoryDecorations);
+        
+        if (gameState.isDragging && gameState.dragStartTerritory && gameState.lastMouseEvent) {
+            const start = gameState.dragStartTerritory;
+            const mousePos = getMousePos(canvas, gameState.lastMouseEvent);
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(mousePos.x, mousePos.y);
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        
+        requestAnimationFrame(draw);
+    }
+    
+    function drawTerritoryDecorations(t) {
+        if (t.isCapital) drawIcon(t.x, t.y - 15, 'capital');
+        if (t.troops > 0) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 18px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 3;
+            ctx.strokeText(t.troops, t.x, t.y + 5);
+            ctx.fillText(t.troops, t.x, t.y + 5);
+        }
+    }
+    
+    function drawIcon(x, y, type) {
+        if (type === 'capital') {
+            ctx.fillStyle = 'white';
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            const size = 10;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.lineTo(x + size, y);
+            ctx.lineTo(x, y + size);
+            ctx.lineTo(x - size, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+    }
+
+
+    // --- UI UPDATES ---
+    function updateUI() {
+        const humanPlayer = gameState.players[gameState.humanPlayerId];
+        playerInfoEl.textContent = `Turn ${gameState.turn} - You are Player 1`;
+        playerInfoEl.style.color = humanPlayer.color;
+
+        infoPanelEl.innerHTML = '';
+        if (gameState.selectedTerritory) {
+            const t = gameState.selectedTerritory;
+            const ownerName = t.owner !== null ? (t.owner === gameState.humanPlayerId ? "You" : `Player ${t.owner+1}`) : "Neutral";
+            const ownerColor = t.owner !== null ? gameState.players[t.owner].color : CONFIG.NEUTRAL_COLOR;
+            infoPanelEl.innerHTML = `
+                <div class="owner-color" style="background-color: ${ownerColor};"></div>
+                <span>Territory #${t.id + 1} (${ownerName})</span>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="#f0f0f0"/></svg>
+                <span>${t.troops}</span>`;
+        } else {
+             infoPanelEl.innerHTML = `<span>Select a territory.</span>`;
+        }
+    }
+
+    // --- INPUT HANDLING ---
+    function getMousePos(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+    }
+
+    function getTerritoryAt(x, y) {
+        if (!gameState.delaunay) return null;
+        const territoryId = gameState.delaunay.find(x, y);
+        return gameState.territories[territoryId];
+    }
+
+    function handleMouseDown(e) {
+        e.preventDefault();
+        const pos = getMousePos(canvas, e);
+        const clickedTerritory = getTerritoryAt(pos.x, pos.y);
+
+        if (!clickedTerritory) {
+            gameState.selectedTerritory = null;
+        } else if (clickedTerritory.owner === gameState.humanPlayerId) {
+            gameState.isDragging = true;
+            gameState.dragStartTerritory = clickedTerritory;
+            gameState.selectedTerritory = clickedTerritory;
+            tutorialManager.checkCondition();
+        } else if (gameState.selectedTerritory) {
+            handleAttack(gameState.selectedTerritory, clickedTerritory);
+        }
+        updateUI();
+    }
+    
+    function handleMouseMove(e) {
+        if (!gameState.isDragging || !gameState.dragStartTerritory) return;
+        gameState.lastMouseEvent = e;
+    }
+
+    function handleMouseUp(e) {
+        if (gameState.isDragging && gameState.dragStartTerritory) {
+            const pos = getMousePos(canvas, e);
+            const targetTerritory = getTerritoryAt(pos.x, pos.y);
+            if (targetTerritory && gameState.dragStartTerritory.id !== targetTerritory.id) {
+                handleAttack(gameState.dragStartTerritory, targetTerritory);
+            }
+        }
+        gameState.isDragging = false;
+        gameState.dragStartTerritory = null;
+        gameState.lastMouseEvent = null;
+    }
+    
+    function handleDifficultySelection(e) {
+        const difficulty = e.target.dataset.difficulty;
+        if(difficulty) init(parseInt(difficulty));
+    }
+
+    // --- CORE GAME LOGIC ---
+    function handleEndTurn() {
+        if (!gameState.gameRunning) return;
+        
+        endTurnBtn.classList.add('feedback');
+        setTimeout(() => endTurnBtn.classList.remove('feedback'), 400);
+
+        // Reinforce player territories
+        reinforcePlayer(gameState.players[gameState.humanPlayerId]);
+        
+        // Advance turn and run AI
+        gameState.turn++;
+        tutorialManager.checkCondition();
+        runAITurns();
+        updateUI();
+    }
+    
+    function reinforcePlayer(player) {
+        if(player.isEliminated) return;
+        gameState.territories.forEach(t => {
+            if (t.owner === player.id) {
+                t.troops += CONFIG.TROOPS_PER_TURN;
+                if (t.isCapital) {
+                    t.troops += CONFIG.CAPITAL_BONUS_TROOPS;
+                }
+            }
+        });
+    }
+    
+    function handleAttack(attackerTerritory, defenderTerritory) {
+        if (!attackerTerritory || !defenderTerritory || attackerTerritory.troops <= 1 || attackerTerritory.owner === defenderTerritory.owner || !attackerTerritory.neighbors.has(defenderTerritory.id)) return;
+        
+        tutorialManager.checkCondition(attackerTerritory, defenderTerritory);
+        
+        const attackForce = attackerTerritory.troops - 1;
+        const defenderForce = defenderTerritory.troops;
+
+        if (attackForce > defenderForce) { // Attacker wins
+            defenderTerritory.owner = attackerTerritory.owner;
+            if (defenderTerritory.isCapital) {
+                defenderTerritory.isCapital = false;
+            }
+            defenderTerritory.troops = Math.ceil(attackForce - defenderForce * 0.7);
+            attackerTerritory.troops = 1;
+        } else { // Defender wins
+            attackerTerritory.troops = 1;
+            defenderTerritory.troops = Math.max(1, Math.ceil(defenderForce - attackForce * 0.9));
+        }
+        
+        gameState.selectedTerritory = null;
+        updatePlayerStats();
+        checkEndGame();
+        updateUI();
+    }
+    
+    // --- AI LOGIC ---
+    function runAITurns() {
+        gameState.players.forEach(player => {
+            if (!player.isHuman && !player.isEliminated) {
+                setTimeout(() => runAITurn(player), 300 * player.id);
+            }
+        });
+    }
+
+    function runAITurn(aiPlayer) {
+        if (aiPlayer.isEliminated) return;
+        
+        // 1. Reinforce territories (new mechanic)
+        reinforcePlayer(aiPlayer);
+        
+        // 2. Decide on an attack
+        let bestAttack = null;
+        let bestAttackScore = -Infinity;
+        const aiTerritories = gameState.territories.filter(t => t.owner === aiPlayer.id);
+
+        aiTerritories.forEach(attacker => {
+            if (attacker.troops > 1) {
+                for (const neighborId of attacker.neighbors) {
+                    const defender = gameState.territories[neighborId];
+                    if (defender.owner !== aiPlayer.id) {
+                        // AI Scoring: Prefers weaker targets and human player
+                        let score = (attacker.troops - defender.troops);
+                        if(defender.owner === null) score += 2; // Prioritize neutral
+                        if(defender.owner === gameState.humanPlayerId) score += 5; // Prioritize human
+                        if(defender.isCapital) score += 10; // Prioritize capitals
+
+                        if (score > bestAttackScore) {
+                            bestAttackScore = score;
+                            bestAttack = { attacker, defender };
+                        }
+                    }
+                }
+            }
+        });
+
+        if (bestAttack && bestAttack.attacker.troops > bestAttack.defender.troops) {
+            handleAttack(bestAttack.attacker, bestAttack.defender);
+        }
+        
+        updatePlayerStats();
+        checkEndGame();
+        updateUI();
+    }
+    
+    // --- UTILITY & HELPER FUNCTIONS ---
+    function getShuffledTerritoryIds() {
+        return gameState.territories.map(t => t.id).sort(() => Math.random() - 0.5);
+    }
+    
+    function updatePlayerStats() {
+        gameState.players.forEach(player => {
+            const territoryCount = gameState.territories.filter(t => t.owner === player.id).length;
+            if (territoryCount === 0 && !player.isEliminated) {
+                player.isEliminated = true;
+            }
+        });
+    }
+
+    function checkEndGame() {
+        const activePlayers = gameState.players.filter(p => !p.isEliminated);
+        if (activePlayers.length <= 1) {
+            gameState.gameRunning = false;
+            let message = "Game Over";
+            const winner = activePlayers[0];
+            if (winner) {
+                if(winner.isHuman) {
+                    message = "Victory!";
+                } else {
+                    message = `Player ${winner.id + 1} is Victorious!`;
+                }
+            } else if (gameState.players[gameState.humanPlayerId].isEliminated) {
+                message = "You have been defeated!";
+            }
+            showEndGameModal(message);
+        }
+    }
+    
+    function showEndGameModal(message) {
+        endGameMessageEl.textContent = message;
+        endGameModal.classList.remove('hidden');
+    }
+
+    // --- KICKOFF ---
+    setupEventListeners();
+})();
+</script>
+
+</body>
+</html>

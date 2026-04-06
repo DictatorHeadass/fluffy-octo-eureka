@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sims 4 Hobo to Millionaire Overlay</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent;
+        }
+
+        .sims-gradient {
+            background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+        }
+
+        .text-shadow {
+            text-shadow: 2px 2px 0px rgba(0,0,0,1);
+        }
+
+        /* Hide scrollbar for a clean overlay look */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <!-- SECTION 1: THE CONTROLS (At the top so you can easily hide them by scrolling/cropping) -->
+    <div class="bg-slate-900 border border-slate-700 p-8 rounded-3xl shadow-2xl w-full max-w-md flex flex-col gap-6 mb-20">
+        <h2 class="text-white text-center font-bold text-xl flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            Control Panel
+        </h2>
+
+        <div class="grid grid-cols-2 gap-4">
+            <!-- Spend Column -->
+            <div class="flex flex-col gap-2">
+                <span class="text-red-400 text-[10px] font-bold uppercase text-center">Spend</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="handleTransaction(-10)" class="bg-slate-800 hover:bg-red-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">-10</button>
+                    <button onclick="handleTransaction(-100)" class="bg-slate-800 hover:bg-red-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">-100</button>
+                    <button onclick="handleTransaction(-1000)" class="bg-slate-800 hover:bg-red-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">-1k</button>
+                    <button onclick="handleTransaction(-5000)" class="bg-slate-800 hover:bg-red-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">-5k</button>
+                </div>
+            </div>
+
+            <!-- Earn Column -->
+            <div class="flex flex-col gap-2">
+                <span class="text-green-400 text-[10px] font-bold uppercase text-center">Earn</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="handleTransaction(10)" class="bg-slate-800 hover:bg-green-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">+10</button>
+                    <button onclick="handleTransaction(100)" class="bg-slate-800 hover:bg-green-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">+100</button>
+                    <button onclick="handleTransaction(1000)" class="bg-slate-800 hover:bg-green-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">+1k</button>
+                    <button onclick="handleTransaction(5000)" class="bg-slate-800 hover:bg-green-900/40 text-white p-3 rounded-xl font-bold border border-slate-700">+5k</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-4 border-t border-slate-800">
+            <button onclick="setManual()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition-all">
+                Set Exact Amount
+            </button>
+            <div class="flex gap-2">
+                <button onclick="resetSession()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-xl text-xs font-bold">
+                    Reset Session
+                </button>
+                <button onclick="resetAll()" class="flex-1 bg-red-900/20 hover:bg-red-900/40 text-red-400 py-2 rounded-xl text-xs font-bold">
+                    Full Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 2: THE OVERLAY (At the bottom of the page) -->
+    <div id="overlay-area" class="flex flex-col gap-4 items-center pointer-events-none">
+        
+        <!-- Main Bank Bar -->
+        <div class="relative">
+            <!-- Household Funds label adjusted to stay above the bar clearly -->
+            <div class="absolute -top-6 left-1/2 -translate-x-1/2 px-4 py-1 bg-blue-400 text-white text-[10px] font-bold rounded-t-lg uppercase tracking-widest shadow-lg">
+                Household Funds
+            </div>
+            <div class="sims-gradient border-4 border-blue-400 rounded-2xl px-10 py-4 shadow-2xl flex items-center gap-4 min-w-[320px]">
+                <div class="flex items-center text-green-400 font-bold">
+                    <span class="text-5xl">&sect;</span>
+                </div>
+                <span id="total-funds-display" class="text-5xl font-black text-white text-shadow">
+                    0
+                </span>
+            </div>
+        </div>
+
+        <!-- Session Gain Bar -->
+        <div class="bg-black/60 border-2 border-white/20 backdrop-blur-md rounded-2xl px-6 py-2 flex items-center gap-3 shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="text-green-400 w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
+            <span class="text-white/70 text-sm font-bold uppercase tracking-tighter">Gained This Stream:</span>
+            <span id="session-gain-display" class="text-green-400 text-xl font-black tabular-nums">
+                +&sect;0
+            </span>
+        </div>
+    </div>
+
+    <script>
+        const channel = new BroadcastChannel('sims_sync');
+
+        let totalFunds = parseInt(localStorage.getItem('sims_total_funds')) || 0;
+        let sessionGained = 0;
+
+        function updateUI() {
+            document.getElementById('total-funds-display').innerText = totalFunds.toLocaleString();
+            document.getElementById('session-gain-display').innerText = '+§' + sessionGained.toLocaleString();
+            
+            localStorage.setItem('sims_total_funds', totalFunds);
+            channel.postMessage({ totalFunds, sessionGained });
+        }
+
+        function handleTransaction(amount) {
+            totalFunds = Math.max(0, totalFunds + amount);
+            if (amount > 0) {
+                sessionGained += amount;
+            }
+            updateUI();
+        }
+
+        function setManual() {
+            const val = prompt("Enter exact total funds:", totalFunds);
+            if (val !== null && !isNaN(val)) {
+                totalFunds = parseInt(val);
+                updateUI();
+            }
+        }
+
+        function resetSession() {
+            if(confirm("Reset 'Gained This Stream' to 0?")) {
+                sessionGained = 0;
+                updateUI();
+            }
+        }
+
+        function resetAll() {
+            if(confirm("Full Reset: Reset Total Funds and Session?")) {
+                totalFunds = 0;
+                sessionGained = 0;
+                updateUI();
+            }
+        }
+
+        channel.onmessage = (event) => {
+            totalFunds = event.data.totalFunds;
+            sessionGained = event.data.sessionGained;
+            document.getElementById('total-funds-display').innerText = totalFunds.toLocaleString();
+            document.getElementById('session-gain-display').innerText = '+§' + sessionGained.toLocaleString();
+        };
+
+        updateUI();
+    </script>
+</body>
+</html>

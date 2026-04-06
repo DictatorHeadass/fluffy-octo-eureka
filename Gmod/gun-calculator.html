@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gun Crafting Calculator - Wander Worlds</title>
+    <style>
+        /* =================================
+           RESET & BASE STYLES
+        ================================= */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* =================================
+           GMOD-STYLE BACKGROUND
+        ================================= */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(45deg, transparent 48%, rgba(255, 165, 0, 0.02) 49%, rgba(255, 165, 0, 0.02) 51%, transparent 52%),
+                linear-gradient(-45deg, transparent 48%, rgba(255, 165, 0, 0.02) 49%, rgba(255, 165, 0, 0.02) 51%, transparent 52%);
+            background-size: 20px 20px;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* =================================
+           NAVIGATION
+        ================================= */
+        nav {
+            background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%);
+            border-bottom: 2px solid #ff9500;
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        nav ul {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            list-style: none;
+            gap: 2rem;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        nav a {
+            color: #cccccc;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        nav a:hover {
+            color: #ff9500;
+            border-color: #ff9500;
+            background: rgba(255, 149, 0, 0.1);
+        }
+
+        /* =================================
+           MAIN CONTAINER
+        ================================= */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* =================================
+           TITLE SECTION
+        ================================= */
+        .title-section {
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%);
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .title-section h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #ff9500;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: -0.02em;
+        }
+
+        .title-section p {
+            color: #cccccc;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .server-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #ff9500;
+            color: #1a1a1a;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* =================================
+           CALCULATOR CARD
+        ================================= */
+        .calculator-card {
+            background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%);
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* =================================
+           TABS
+        ================================= */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #444;
+            padding-bottom: 1rem;
+        }
+
+        .tab-button {
+            background: #333;
+            color: #cccccc;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tab-button:hover {
+            background: #444;
+            border-color: #ff9500;
+            color: #ffffff;
+        }
+
+        .tab-button.active {
+            background: #ff9500;
+            color: #1a1a1a;
+            border-color: #ff9500;
+            box-shadow: 0 2px 8px rgba(255, 149, 0, 0.3);
+        }
+
+        /* =================================
+           FORM ELEMENTS
+        ================================= */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #ff9500;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, 
+        input[type="number"] {
+            width: 100%;
+            padding: 0.75rem;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 4px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, 
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #ff9500;
+            box-shadow: 0 0 0 2px rgba(255, 149, 0, 0.2);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cccccc'><path d='M7 10l5 5 5-5z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+        }
+
+        select option {
+            background: #333;
+            color: #ffffff;
+            padding: 0.5rem;
+        }
+
+        input[type="number"]::placeholder {
+            color: #888;
+        }
+
+        .form-hint {
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+            display: block;
+        }
+
+        /* =================================
+           RESULTS SECTION
+        ================================= */
+        .results {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 2rem;
+            margin-top: 2rem;
+            min-height: 200px;
+        }
+
+        .results h3 {
+            color: #ff9500;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* =================================
+           COST SUMMARY
+        ================================= */
+        .cost-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .cost-item {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .cost-item:hover {
+            border-color: #ff9500;
+            box-shadow: 0 2px 8px rgba(255, 149, 0, 0.2);
+        }
+
+        .cost-item h4 {
+            color: #cccccc;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .cost-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ff9500;
+        }
+
+        .profit-value {
+            color: #4CAF50;
+        }
+
+        /* =================================
+           MATERIALS SECTION
+        ================================= */
+        .materials-section h4 {
+            color: #ff9500;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .materials-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .materials-list li {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            color: #e0e0e0;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-left: 3px solid #ff9500;
+        }
+
+        .materials-list li:hover {
+            background: #333;
+            border-color: #ff9500;
+            transform: translateX(3px);
+        }
+
+        .materials-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        /* =================================
+           DEFAULT MESSAGE
+        ================================= */
+        .default-message {
+            text-align: center;
+            color: #999;
+            font-size: 1.1rem;
+            padding: 3rem 1rem;
+            line-height: 1.6;
+        }
+
+        .error-message {
+            color: #f44336;
+        }
+
+        /* =================================
+           RESPONSIVE DESIGN
+        ================================= */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            nav ul {
+                gap: 1rem;
+                padding: 0 1rem;
+            }
+
+            nav a {
+                font-size: 0.8rem;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .title-section {
+                padding: 1.5rem;
+            }
+
+            .title-section h1 {
+                font-size: 2rem;
+            }
+
+            .calculator-card {
+                padding: 1.5rem;
+            }
+
+            .tabs {
+                gap: 0.25rem;
+            }
+
+            .tab-button {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .cost-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .results {
+                padding: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .title-section h1 {
+                font-size: 1.8rem;
+            }
+
+            .calculator-card {
+                padding: 1rem;
+            }
+
+            .results {
+                padding: 1rem;
+            }
+
+            .cost-item {
+                padding: 1rem;
+            }
+        }
+
+        /* =================================
+           UTILITY CLASSES
+        ================================= */
+        .text-center {
+            text-align: center;
+        }
+
+        .text-orange {
+            color: #ff9500;
+        }
+
+        .text-green {
+            color: #4CAF50;
+        }
+
+        .text-red {
+            color: #f44336;
+        }
+
+        .mb-1 {
+            margin-bottom: 1rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 2rem;
+        }
+
+        /* =================================
+           ANIMATIONS
+        ================================= */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .calculator-card,
+        .title-section {
+            animation: fadeInUp 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <ul>
+            <li><a href="../">Home</a></li>
+            <li><a href="../RedM/redm.html">RedM</a></li>
+            <li><a href="../FiveM/fivem.html">FiveM</a></li>
+            <li><a href="garrysmod.html">Garry's Mod</a></li>
+            <li><a href="../Minecraft/minecraft.html">Minecraft Server</a></li>
+            <li><a href="../docs.html">Documentation</a></li>
+            <li><a href="../about.html">About</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="title-section">
+            <h1>🔧 Enhanced Crafting Calculator</h1>
+            <p>Calculate crafting costs and profit margins for weapons, ammo, attachments & armor</p>
+            <div class="server-badge">
+                🎮 ProximityRP Compatible
+            </div>
+        </div>
+
+        <div class="calculator-card">
+            <div class="tabs">
+                <button class="tab-button" data-class="Pistols">🔫 Pistols</button>
+                <button class="tab-button" data-class="Rifles">🎯 Rifles</button>
+                <button class="tab-button" data-class="SMGs">⚡ SMGs</button>
+                <button class="tab-button" data-class="Shotguns">💥 Shotguns</button>
+                <button class="tab-button" data-class="Ammo">📦 Ammo</button>
+                <button class="tab-button" data-class="Attachments">🔧 Attachments</button>
+                <button class="tab-button" data-class="Armor">🛡️ Armor</button>
+            </div>
+
+            <div class="form-group">
+                <label for="gun-select">Choose an Item:</label>
+                <select id="gun-select">
+                    <option value="">--Select an Item--</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tax-rate">Tax Rate (%):</label>
+                    <input type="number" id="tax-rate" value="10" min="0" max="100" step="0.1" placeholder="Enter current tax rate">
+                    <small class="form-hint">💡 Update to match in-game tax rate</small>
+                </div>
+                <div class="form-group">
+                    <label for="profit-margin">Profit Margin (%):</label>
+                    <input type="number" id="profit-margin" value="40" min="0" max="1000" step="1" placeholder="Enter desired profit">
+                    <small class="form-hint">💰 Adjust for your desired profit</small>
+                </div>
+            </div>
+
+            <div class="results" id="results">
+                <div class="default-message">
+                    <p>🎯 Select a category above, then choose a specific item to see detailed crafting information including costs, materials needed, and suggested sell prices.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =================================
+        // DATA CONFIGURATION
+        // =================================
+        const itemPrices = {
+            "Piece of Plastic": 5,
+            "Sheet Metal (L)": 40,
+            "Chainsaw": 1000,
+            "Gasoline (Quart)": 20,
+            "Metal Rod": 10,
+            "Nails": 35,
+            "Spade": 350,
+            "Paper Bag": 1,
+            "Generator": 500,
+            "Electronics Chip": 50,
+            "Sheet Metal (S)": 20,
+            "Firewood": 2,
+            "Cinder Block": 10,
+            "Grinder Saw": 1000,
+            "2-Stroke Fuel": 100,
+            "Fire Extinguisher": 50,
+            "Roll Paper": 50,
+            "Pumpkin Seed": 5,
+            "Beam": 450,
+            "Piece of Metal": 10,
+            "Carrot Seed": 5,
+            "Knife": 150,
+            "Organic Fertilizer": 30,
+            "Grinder Motor": 200,
+            "Propane Tank (Filled)": 20,
+            "Heavy Metal Wall 1x2": 750,
+            "Metal Polish": 10,
+            "Packing Machine": 15000,
+            "Wooden Board": 5,
+            "Condenser Kit": 500,
+            "Jar Pack": 10,
+            "Cardboard Box": 5,
+            "Soil Sulfur": 15,
+            "Workbench": 300,
+            "Glue": 5,
+            "Cooler Kit": 500,
+            "Machete": 110,
+            "Gardening Pot": 5,
+            "Gardening Bed": 500,
+            "Spotlight": 1000,
+            "Plastic Crate": 10,
+            "Box of Arrows": 450,
+            "Flashlight": 15,
+            "Simple Oil": 25,
+            "Kitty Litter": 15,
+            "Binoculars": 500,
+            "Metal Plate 1x2": 11,
+            "Fermentation Barrel": 200,
+            "Disinfectant": 20,
+            "Baseball Bat": 250,
+            "Metal Plate 2x2": 55,
+            "Potato Seed": 5,
+            "Door Lock": 300,
+            "Hammer": 50,
+            "Saw Horse": 10,
+            "Lettuce Seed": 5,
+            "Charcoal": 12,
+            "Zipties": 10,
+            "Paper Towels": 5,
+            "Metal Bucket": 15,
+            "Grinder": 200,
+            "Flattened Cardboard": 2,
+            "Distiller": 1500,
+            "Metal Plate": 22,
+            "Paint Bucket": 50,
+            "Paint Brush": 250,
+            "Wrench": 250,
+            "Iodine": 20,
+            "Heavy Metal Wall 2x2": 1650,
+            "Iron Bar": 125,
+
+            // Gun Parts Kits
+            "MR-96 Parts Kit": 900,
+            "M45A1 Parts Kit": 900,
+            "Glock 19 Parts Kit": 1000,
+            "CZ 75 SP01 Parts Kit": 900,
+            "IMI Desert Eagle Parts Kit": 4500,
+            "Beretta M9 Parts Kit": 900,
+            "King Cobra Parts Kit": 1200,
+            "Smith & Wesson 659 Parts Kit": 1550,
+            "USP Match Parts Kit": 1700,
+            "Walther P99 Parts Kit": 900,
+            "AK-103 Parts Kit": 12000,
+            "AR-15 Parts Kit": 6000,
+            "FN FAL Parts Kit": 4000,
+            "Mosin-Nagant Parts Kit": 4000,
+            "Remington Model 700 Parts Kit": 10000,
+            "SKS Parts Kit": 8000,
+            "Benelli Nova Parts Kit": 1800,
+            "Double Barrel Parts Kit": 2500,
+            "Model 1887 Parts Kit": 1500,
+            "Mossberg M500 Parts Kit": 1500,
+            "Remington 870 Parts Kit": 1300,
+            "MP5A5 Parts Kit": 3500,
+            "MP5-K Parts Kit": 3500,
+            "Tommy Gun Parts Kit": 8500,
+            "Auto Sear": 5000,
+            "Uzi Parts Kit": 6500
+        };
+
+        const gunRecipes = {
+            "Pistols": {
+                "Beretta M9": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "Beretta M9 Parts Kit x 1"],
+                "CZ 75 SP01": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "CZ 75 SP01 Parts Kit x 1"],
+                "IMI Desert Eagle": ["Iron Bar x 10", "Piece of Metal x 20", "Metal Rod x 3", "IMI Desert Eagle Parts Kit x 1", "Metal Polish x 2"],
+                "Glock 19": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "Glock 19 Parts Kit x 1"],
+                "King Cobra": ["Iron Bar x 10", "Piece of Metal x 5", "King Cobra Parts Kit x 1", "Metal Rod x 3", "Metal Polish x 2"],
+                "M45A1": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "M45A1 Parts Kit x 1"],
+                "MR-96": ["Metal Rod x 3", "Piece of Metal x 5", "Metal Polish x 2", "MR-96 Parts Kit x 1"],
+                "Smith & Wesson 659": ["Iron Bar x 5", "Piece of Metal x 5", "Smith & Wesson 659 Parts Kit x 1", "Metal Rod x 2", "Metal Polish x 2"],
+                "USP Match": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "USP Match Parts Kit x 1"],
+                "Walther P99": ["Iron Bar x 5", "Piece of Metal x 5", "Metal Rod x 2", "Metal Polish x 2", "Walther P99 Parts Kit x 1"]
+            },
+            "Rifles": {
+                "AK-103": ["Iron Bar x 20", "Piece of Metal x 20", "AK-103 Parts Kit x 1", "Metal Rod x 2", "Metal Polish x 1"],
+                "AR-15": ["Iron Bar x 10", "Piece of Metal x 10", "Piece of Plastic x 10", "Metal Rod x 2", "Metal Polish x 5", "AR-15 Parts Kit x 1"],
+                "FN FAL": ["Iron Bar x 20", "Piece of Metal x 20", "Metal Rod x 3", "Metal Polish x 10", "FN FAL Parts Kit x 1"],
+                "Mosin-Nagant M91/30": ["Metal Rod x 2", "Piece of Metal x 10", "Metal Polish x 1", "Mosin-Nagant Parts Kit x 1"],
+                "Remington Model 700": ["Iron Bar x 10", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Remington Model 700 Parts Kit x 1"],
+                "SKS": ["Iron Bar x 10", "Piece of Metal x 20", "SKS Parts Kit x 1", "Metal Rod x 2", "Metal Polish x 5"]
+            },
+            "SMGs": {
+                "MP5A5": ["Iron Bar x 15", "Piece of Metal x 20", "Piece of Plastic x 20", "Metal Rod x 2", "Metal Polish x 10", "MP5A5 Parts Kit x 1"],
+                "MP5-K": ["Iron Bar x 15", "Piece of Metal x 20", "Piece of Plastic x 10", "Metal Rod x 2", "Metal Polish x 5", "MP5-K Parts Kit x 1"],
+                "Tommy Gun": ["Iron Bar x 20", "Piece of Metal x 20", "Piece of Plastic x 20", "Metal Rod x 2", "Metal Polish x 10", "Tommy Gun Parts Kit x 1"],
+                "Uzi": ["Iron Bar x 5", "Piece of Metal x 5", "Piece of Plastic x 5", "Metal Rod x 2", "Metal Polish x 10", "Uzi Parts Kit x 1"]
+            },
+            "Shotguns": {
+                "Benelli Nova": ["Iron Bar x 5", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Benelli Nova Parts Kit x 1"],
+                "Double Barrel Shotgun": ["Double Barrel Parts Kit x 1", "Piece of Metal x 20", "Piece of Plastic x 5", "Metal Rod x 2", "Metal Polish x 5"],
+                "Model 1887": ["Iron Bar x 10", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Model 1887 Parts Kit x 1"],
+                "Mossberg M500": ["Iron Bar x 5", "Piece of Metal x 20", "Piece of Plastic x 5", "Metal Rod x 2", "Mossberg M500 Parts Kit x 1", "Metal Polish x 5"],
+                "Remington 870": ["Iron Bar x 5", "Piece of Metal x 20", "Metal Rod x 2", "Metal Polish x 5", "Remington 870 Parts Kit x 1"],
+                "Sawed Off Shotgun": ["Iron Bar x 10", "Piece of Metal x 40", "Double Barrel Shotgun x 1"]
+            },
+            "Ammo": {
+                "Bullet casings": ["Metal Polish x 1", "Piece of Metal x 2"],
+                "Rifle Ammo": ["Bullet casings x 1", "Piece of Metal x 10"],
+                "Pistol ammunition": ["Piece of Metal x 1", "Bullet casings x 1", "Cardboard Box x 1"],
+                "12 Gauge Shells": ["Cardboard Box x 1", "Piece of Metal x 5", "Bullet casings x 1", "Piece of Plastic x 2"],
+                "SMG Ammo": ["Piece of Metal x 2", "Bullet casings x 1", "Cardboard Box x 1"]
+            },
+            "Attachments": {
+                "AHOS 446": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Holographic Sight": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Aimpoint CompM2 2X": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "C79 Elcan": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "EOTech 552": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "EOTech 556": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "EOTech XPS 3": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Holosun 510C": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Micro T1": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "MX4 Scope": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "PO 4x24P": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Reflex Kobra": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Trijicon MRO": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Trijicon RMR": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 5"],
+                "Foregrip": ["Piece of Plastic x 5", "Piece of Metal x 5"],
+                "Heavy Barrel": ["Metal Rod x 2", "Piece of Metal x 5", "Piece of Plastic x 5"],
+                "Laser": ["Piece of Metal x 5", "Piece of Plastic x 5", "Electronics Chip x 10"],
+                "Speedloader": ["Piece of Plastic x 5", "Piece of Metal x 12"],
+                "Suppressor": ["Piece of Plastic x 5", "Piece of Metal x 5"]
+            },
+            "Armor": {
+                "Kevlar Vest": ["Piece of Metal x 35", "Cardboard Box x 7", "Piece of Plastic x 8"]
+            }
+        };
+
+        // =================================
+        // UTILITY FUNCTIONS
+        // =================================
+        function getItemIcon(category) {
+            const icons = {
+                "Pistols": "🔫",
+                "Rifles": "🎯", 
+                "SMGs": "⚡",
+                "Shotguns": "💥",
+                "Ammo": "📦",
+                "Attachments": "🔧",
+                "Armor": "🛡️"
+            };
+            return icons[category] || "🔧";
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(amount);
+        }
+
+        // =================================
+        // CALCULATION FUNCTIONS
+        // =================================
+        function calculateSellPrice(ingredients, profitMarginPercent, customTaxRate) {
+            let totalCost = 0;
+            const taxRate = (customTaxRate && !isNaN(customTaxRate)) ? customTaxRate / 100 : 0.10;
+            
+            for (const item of ingredients) {
+                const parts = item.split(' x ');
+                const itemName = parts[0].trim();
+                const quantity = parts.length > 1 ? parseInt(parts[1]) : 1;
+                
+                if (isNaN(quantity)) continue;
+                
+                // Check if this item has a sub-recipe
+                let subRecipe = null;
+                for (const category in gunRecipes) {
+                    if (gunRecipes[category][itemName]) {
+                        subRecipe = gunRecipes[category][itemName];
+                        break;
+                    }
+                }
+                
+                if (subRecipe) {
+                    // Calculate sub-recipe cost
+                    const subCost = calculateSellPrice(subRecipe, 0, customTaxRate).total_cost;
+                    const subCostNum = parseFloat(subCost);
+                    if (!isNaN(subCostNum)) {
+                        totalCost += subCostNum * quantity;
+                    }
+                } else if (itemName in itemPrices) {
+                    // Use base item price
+                    let itemPrice = itemPrices[itemName];
+                    if (!itemName.includes("Parts Kit")) {
+                        itemPrice = itemPrice + (itemPrice * taxRate);
+                    }
+                    totalCost += itemPrice * quantity;
+                }
+            }
+
+            if (isNaN(totalCost)) totalCost = 0;
+            
+            const profitAmount = totalCost * (profitMarginPercent / 100);
+            const sellPrice = totalCost + profitAmount;
+            
+            return {
+                total_cost: totalCost.toFixed(2),
+                sell_price: sellPrice.toFixed(2),
+                crafting_needs: ingredients
+            };
+        }
+
+        // =================================
+        // UI FUNCTIONS
+        // =================================
+        function populateDropdown(className) {
+            const gunSelect = document.getElementById('gun-select');
+            gunSelect.innerHTML = '<option value="">--Select an Item--</option>';
+            
+            if (gunRecipes[className]) {
+                const sortedItems = Object.keys(gunRecipes[className]).sort();
+                sortedItems.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item;
+                    option.textContent = item;
+                    gunSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateCalculation() {
+            const gunSelect = document.getElementById('gun-select');
+            const taxRateInput = document.getElementById('tax-rate');
+            const profitMarginInput = document.getElementById('profit-margin');
+            const resultsDiv = document.getElementById('results');
+            
+            const selectedItem = gunSelect.value;
+            const taxRateValue = taxRateInput.value;
+            const taxRate = taxRateValue && !isNaN(parseFloat(taxRateValue)) ? parseFloat(taxRateValue) : 10;
+            const profitMarginValue = profitMarginInput.value;
+            const profitMargin = profitMarginValue && !isNaN(parseFloat(profitMarginValue)) ? parseFloat(profitMarginValue) : 40;
+            
+            if (selectedItem) {
+                let recipe = null;
+                let category = null;
+                
+                // Find the recipe and category
+                for (const cat in gunRecipes) {
+                    if (gunRecipes[cat][selectedItem]) {
+                        recipe = gunRecipes[cat][selectedItem];
+                        category = cat;
+                        break;
+                    }
+                }
+
+                if (recipe) {
+                    const data = calculateSellPrice(recipe, profitMargin, taxRate);
+                    if (data) {
+                        displayResults(selectedItem, category, data, profitMargin);
+                    } else {
+                        displayError("An error occurred while calculating. Please try again.");
+                    }
+                } else {
+                    displayError("Item not found in database.");
+                }
+            } else {
+                displayDefault();
+            }
+        }
+
+        function displayResults(itemName, category, data, profitMargin) {
+            const resultsDiv = document.getElementById('results');
+            const icon = getItemIcon(category);
+            const taxRate = parseFloat(document.getElementById('tax-rate').value) / 100 || 0.10;
+            
+            let materialsListHtml = '<ul class="materials-list">';
+            data.crafting_needs.forEach(item => {
+                const parts = item.split(' x ');
+                const materialName = parts[0].trim();
+                const quantity = parts.length > 1 ? parseInt(parts[1]) : 1;
+                
+                let itemCost = 0;
+                let costDisplay = '';
+                
+                // Check if this is a sub-recipe item
+                let hasSubRecipe = false;
+                for (const cat in gunRecipes) {
+                    if (gunRecipes[cat][materialName]) {
+                        hasSubRecipe = true;
+                        const subData = calculateSellPrice(gunRecipes[cat][materialName], 0, taxRate * 100);
+                        itemCost = parseFloat(subData.total_cost);
+                        costDisplay = `${formatCurrency(itemCost)} each (crafted)`;
+                        break;
+                    }
+                }
+                
+                // If not a sub-recipe, use base price
+                if (!hasSubRecipe && itemPrices[materialName]) {
+                    let basePrice = itemPrices[materialName];
+                    if (!materialName.includes("Parts Kit")) {
+                        basePrice = basePrice + (basePrice * taxRate);
+                    }
+                    itemCost = basePrice;
+                    costDisplay = `${formatCurrency(basePrice)} each`;
+                }
+                
+                const totalCost = itemCost * quantity;
+                const totalDisplay = quantity > 1 ? ` = ${formatCurrency(totalCost)}` : '';
+                
+                materialsListHtml += `
+                    <li>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span>${item}</span>
+                            <span style="color: #ff9500; font-weight: 600; margin-left: 1rem;">
+                                ${costDisplay}${totalDisplay}
+                            </span>
+                        </div>
+                    </li>
+                `;
+            });
+            materialsListHtml += '</ul>';
+
+            resultsDiv.innerHTML = `
+                <h3>${icon} ${itemName} Crafting Details</h3>
+                
+                <div class="cost-summary">
+                    <div class="cost-item">
+                        <h4>Total Cost</h4>
+                        <div class="cost-value">${formatCurrency(data.total_cost)}</div>
+                    </div>
+                    <div class="cost-item">
+                        <h4>Suggested Price</h4>
+                        <div class="cost-value profit-value">${formatCurrency(data.sell_price)}</div>
+                    </div>
+                    <div class="cost-item">
+                        <h4>Profit Margin</h4>
+                        <div class="cost-value profit-value">${profitMargin.toFixed(1)}%</div>
+                    </div>
+                </div>
+                
+                <div class="materials-section">
+                    <h4>🛠️ Required Materials</h4>
+                    ${materialsListHtml}
+                </div>
+            `;
+        }
+
+        function displayError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="default-message error-message">
+                    <p>❌ ${message}</p>
+                </div>
+            `;
+        }
+
+        function displayDefault() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="default-message">
+                    <p>🎯 Select an item to see detailed crafting information.</p>
+                </div>
+            `;
+        }
+
+        // =================================
+        // EVENT HANDLERS
+        // =================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const gunSelect = document.getElementById('gun-select');
+            const taxRateInput = document.getElementById('tax-rate');
+            const profitMarginInput = document.getElementById('profit-margin');
+
+            // Tab button event listeners
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Remove active class from all buttons
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    // Add active class to clicked button
+                    button.classList.add('active');
+                    
+                    // Populate dropdown with new category
+                    const className = button.dataset.class;
+                    populateDropdown(className);
+                    displayDefault();
+                });
+            });
+
+            // Form input event listeners
+            gunSelect.addEventListener('change', updateCalculation);
+            taxRateInput.addEventListener('input', updateCalculation);
+            profitMarginInput.addEventListener('input', updateCalculation);
+
+            // Initialize first tab
+            const firstTab = document.querySelector('.tab-button');
+            if (firstTab) {
+                firstTab.click();
+            }
+        });
+    </script>
+</body>
+</html>

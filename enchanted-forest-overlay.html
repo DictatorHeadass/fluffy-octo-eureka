@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Enchanted Forest Overlay — 16-bit</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; image-rendering: pixelated; }
+    body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+    canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+    #cam-wrapper { position: absolute; cursor: grab; user-select: none; z-index: 100; image-rendering: pixelated; }
+    #cam-wrapper.dragging { cursor: grabbing; }
+    #save-toast {
+      position: absolute; bottom: 28px; right: 36px;
+      background: #071a0d; border: 3px solid #ffd700;
+      color: #ffd700; font-family: 'Courier New', monospace;
+      font-size: 12px; font-weight: bold; padding: 6px 16px;
+      letter-spacing: 2px; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none; z-index: 999;
+    }
+    #save-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="rain-canvas"   style="position:absolute;top:0;left:0;width:1920px;height:1080px;pointer-events:none;"></canvas>
+  <canvas id="forest-canvas" style="position:absolute;bottom:0;left:0;width:1920px;height:200px;pointer-events:none;"></canvas>
+  <canvas id="fog-canvas"    style="position:absolute;bottom:0;left:0;width:1920px;height:160px;pointer-events:none;"></canvas>
+  <canvas id="ff-canvas"     style="position:absolute;top:0;left:0;width:1920px;height:1080px;pointer-events:none;"></canvas>
+  <div id="cam-wrapper"><canvas id="cam-canvas" style="image-rendering:pixelated;"></canvas></div>
+  <div id="save-toast">&#9654; POSITION SAVED &#9664;</div>
+<script>
+'use strict';
+const SW=1920,SH=1080,P=3;
+const C={
+  skyTop:'#050f0a',skyMid:'#0a2218',skyLow:'#112e1e',
+  tDkOut:'#041508',tDkMid:'#082810',tDkLit:'#0d3b18',
+  tMdOut:'#082010',tMdMid:'#0f3a1e',tMdLit:'#1a5c2e',tMdHi:'#268040',
+  tFtOut:'#0a2a14',tFtMid:'#145c2e',tFtLit:'#22883e',tFtHi:'#38c45a',tFtSh:'#52e882',
+  trOut:'#1a0c04',trDk:'#2e1508',trMd:'#4a2c10',trLt:'#6b3e18',
+  gndOut:'#020a04',gndDk:'#050f07',gndMd:'#071a0d',gndLt:'#0d2e16',gndHi:'#133a1c',
+  glDk:'#0d5018',glMd:'#1a8030',glLt:'#2dbc5e',glHi:'#52e882',
+  goldOut:'#7a4800',goldDk:'#c49a00',goldMd:'#ffd700',goldLt:'#ffe566',goldHi:'#fff5a0',
+  mshOut:'#3a0808',mshDk:'#8b1a0a',mshMd:'#c23020',mshLt:'#e05040',mshSp:'#fff8f0',
+  mshStem:'#a09060',mshStemLt:'#d8c898',
+  flA:'#ffd700',flB:'#ff88cc',flC:'#88eeff',flCtr:'#fffacc',
+  rainA:'rgba(140,255,170,0.7)',rainB:'rgba(100,200,130,0.4)',
+  ff1:'#ccff44',ff2:'#ffee44',
+  rootOut:'#0d0804',rootDk:'#2a1206',rootMd:'#4a2c10',rootLt:'#6b3e18',rootHi:'#8b5520',
+};
+function mkRng(seed){let s=seed>>>0||1;return()=>{s=Math.imul(s^s>>>15,s|1);s^=s+Math.imul(s^s>>>7,s|61);return((s^s>>>14)>>>0)/0x100000000;};}
+function lerpHex(a,b,t){const ah=parseInt(a.slice(1),16),bh=parseInt(b.slice(1),16);const ar=(ah>>16)&255,ag=(ah>>8)&255,ab=ah&255;const br=(bh>>16)&255,bg=(bh>>8)&255,bb=bh&255;return`rgb(${Math.round(ar+(br-ar)*t)},${Math.round(ag+(bg-ag)*t)},${Math.round(ab+(bb-ab)*t)})`;}
+function fp(ctx,col,gx,gy,gw=1,gh=1){ctx.fillStyle=col;ctx.fillRect(gx*P,gy*P,gw*P,gh*P);}
+function dither(ctx,cA,cB,gx,gy,gw,gh){for(let dy=0;dy<gh;dy++)for(let dx=0;dx<gw;dx++){ctx.fillStyle=(dx+dy)%2===0?cA:cB;ctx.fillRect((gx+dx)*P,(gy+dy)*P,P,P);}}
+
+// ── FOREST ──────────────────────────────────────────────────
+const forestCanvas=document.getElementById('forest-canvas');
+const FH=200;forestCanvas.width=SW;forestCanvas.height=FH;
+const fCtx=forestCanvas.getContext('2d');
+const fp_=(col,gx,gy,gw=1,gh=1)=>{fCtx.fillStyle=col;fCtx.fillRect(gx*P,gy*P,gw*P,gh*P);};
+const dit_=(cA,cB,gx,gy,gw,gh)=>dither(fCtx,cA,cB,gx,gy,gw,gh);
+
+// ── Pine tree: clean tiered 16-bit sprite ───────────────────
+function drawPine(gx,gy,sz,pal){
+  const[out,dk,md,lt,hi]=pal;
+  const layers=5, tierH=Math.max(2,Math.round(sz*0.75));
+  const totalH=layers*tierH;
+  for(let i=0;i<layers;i++){
+    // i=0 → topmost/narrowest tier, i=layers-1 → bottom/widest
+    const w=Math.max(1,Math.round(sz*(i+1)/layers*1.05));
+    const ty=gy-totalH+(i*tierH);
+    // Outline block
+    fp_(out,gx-w-1,ty,w*2+3,tierH+1);
+    // Dark shadow right side
+    fp_(dk,gx+Math.ceil(w*0.5),ty+1,Math.ceil(w*0.55),tierH-1);
+    // Main fill
+    fp_(md,gx-w,ty+1,w*2+1,tierH-1);
+    // Light left face
+    fp_(lt,gx-w,ty+1,Math.ceil(w*0.35),tierH-2);
+    // Dither at shadow edge
+    if(w>2) fCtx.fillStyle=(i%2===0)?dk:md, fCtx.fillRect((gx+Math.ceil(w*0.5)-1)*P,(ty+1)*P,P,P);
+    // Tip highlight on topmost tier only
+    if(i===0){fp_(hi,gx,ty,1,1);}
+  }
+  // Trunk
+  const trH=Math.round(sz*0.9);
+  fp_(C.trOut,gx-1,gy-trH,3,trH);
+  fp_(C.trMd, gx,  gy-trH,1,trH);
+  fp_(C.trLt, gx-1,gy-trH,1,Math.ceil(trH*0.55));
+}
+
+function drawMushroom(gx,gy,big){
+  const s=big?4:2;
+  const stemH=s*4,stemW=s+1;
+  // Stem
+  fp_(C.mshOut,gx-stemW,gy-stemH,stemW*2+2,stemH);
+  fp_(C.mshStem,gx-stemW+1,gy-stemH,stemW,stemH);
+  fp_(C.mshStemLt,gx-stemW+1,gy-stemH,1,stemH);
+  // Cap — row 0 = top (narrow dome), row capH-1 = bottom (wide brim)
+  const capH=s*3,capW=s*4;
+  for(let row=0;row<capH;row++){
+    const t=row/capH; // 0=top, 1=bottom
+    // Wider at bottom: hw grows from ~0.4*capW at top to capW at brim
+    const hw=Math.round(capW*Math.sqrt(Math.max(0,1-Math.pow(1-t,2)*0.82)));
+    if(hw<=0)continue;
+    const ry=gy-stemH-capH+row;
+    fp_(C.mshOut,gx-hw-1,ry,hw*2+3,1);
+    fp_(C.mshDk,gx+hw-Math.ceil(hw*0.3),ry,Math.ceil(hw*0.3)+1,1);
+    fp_(C.mshMd,gx-hw,ry,hw*2+1,1);
+    if(row<capH*0.55)fp_(C.mshLt,gx-hw,ry,Math.ceil(hw*0.4),1);
+  }
+  // White spots on upper dome area
+  fp_(C.mshSp,gx,        gy-stemH-Math.round(capH*0.55),2,1);
+  fp_(C.mshSp,gx+s,      gy-stemH-Math.round(capH*0.35),1,1);
+  if(big)fp_(C.mshSp,gx-s,gy-stemH-Math.round(capH*0.4),1,1);
+  // Red glow under cap brim
+  fCtx.shadowColor='#ff4422';fCtx.shadowBlur=big?14:8;
+  fp_(C.mshMd,gx,gy-stemH-1,1,1);
+  fCtx.shadowBlur=0;
+}
+
+function drawFern(gx,gy,h){
+  fCtx.shadowColor=C.glLt;fCtx.shadowBlur=9;
+  for(let i=0;i<h;i++){
+    fp_(i<h*0.3?C.glDk:i<h*0.65?C.glMd:C.glLt,gx,gy-i,1,1);
+    if(i%2===1){
+      const fw=Math.max(1,Math.round((h-i)*0.6));
+      fp_(i%4===1?C.glMd:C.glDk,gx-fw,gy-i,fw,1);fp_(i%4===3?C.glMd:C.glDk,gx+1,gy-i,fw,1);
+      fp_(C.glHi,gx-fw,gy-i,1,1);fp_(C.glHi,gx+fw,gy-i,1,1);
+    }
+  }
+  fCtx.shadowBlur=0;
+}
+
+function drawFlower(gx,gy,col){
+  fCtx.shadowColor=col;fCtx.shadowBlur=7;
+  fp_(C.glDk,gx,gy,1,2);
+  fp_(col,gx,gy-2,1,1);fp_(col,gx,gy-4,1,1);fp_(col,gx-1,gy-3,1,1);fp_(col,gx+1,gy-3,1,1);
+  fp_(col,gx-1,gy-2,1,1);fp_(col,gx+1,gy-2,1,1);fp_(C.flCtr,gx,gy-3,1,1);
+  fCtx.shadowBlur=0;
+}
+
+function drawGround(){
+  const GY=Math.floor(FH/P);
+  fCtx.fillStyle=C.gndOut;fCtx.fillRect(0,(GY-3)*P,SW,3*P);
+  for(let gx=0;gx<Math.ceil(SW/P);gx++){
+    const h=2+Math.floor(Math.abs(Math.sin(gx*0.19)+Math.sin(gx*0.07))*1.5);
+    fp_(C.gndOut,gx,GY-3-h-1,1,1);fp_(C.gndHi,gx,GY-3-h,1,1);
+    fp_(C.gndLt,gx,GY-3-h+1,1,2);fp_(C.gndMd,gx,GY-3-h+3,1,h);
+    if((gx+h)%2===0)dit_(C.gndMd,C.gndDk,gx,GY-3-h+1,1,1);
+  }
+  fCtx.fillStyle=C.gndDk;fCtx.fillRect(0,(GY-3)*P,SW,3*P);
+  const rD=mkRng(22);
+  for(let i=0;i<280;i++){const dx=Math.floor(rD()*SW/P),dy=GY-3-Math.floor(rD()*3);if(rD()>0.58)fp_(C.gndHi,dx,dy,1,1);}
+}
+
+(function buildForest(){
+  fCtx.clearRect(0,0,SW,FH);
+  const GY=Math.floor(FH/P);
+  // 5-element palettes: [outline, dark, mid, light, highlight]
+  const farPal=[C.tDkOut,C.tDkMid,C.tDkLit,C.tMdMid,C.tMdHi];
+  const midPal=[C.tMdOut,C.tMdMid,C.tMdLit,C.tMdHi,C.tFtMid];
+  const frtPal=[C.tFtOut,C.tFtMid,C.tFtLit,C.tFtHi,C.tFtSh];
+  // Far row — tiny dark pines, sparse
+  const r1=mkRng(42);
+  for(let gx=-8;gx<SW/P+8;gx+=Math.floor(16+r1()*20)){
+    drawPine(gx+Math.floor(r1()*4),GY-5,3+Math.floor(r1()*3),farPal);
+  }
+  // Mid row
+  const r2=mkRng(77);
+  for(let gx=-6;gx<SW/P+6;gx+=Math.floor(20+r2()*24)){
+    drawPine(gx+Math.floor(r2()*5),GY-4,5+Math.floor(r2()*5),midPal);
+  }
+  // Front row — tallest but still modest, well spaced
+  const r3=mkRng(13);
+  for(let gx=0;gx<SW/P;gx+=Math.floor(26+r3()*28)){
+    drawPine(gx+Math.floor(r3()*6),GY-3,8+Math.floor(r3()*7),frtPal);
+  }
+  drawGround();
+  // Ferns — shorter
+  [90,310,560,820,1080,1340,1600,1860].forEach(rx=>{
+    drawFern(Math.floor(rx/P),GY-4,3+Math.floor(Math.abs(Math.sin(rx))*3));
+  });
+  // Mushrooms — fewer, no big ones
+  [200,520,860,1180,1520,1840].forEach((rx,i)=>{
+    drawMushroom(Math.floor(rx/P),GY-3,false);
+  });
+  // Flowers — sparser
+  const rFl=mkRng(99);const flC=[C.flA,C.flB,C.flC];
+  for(let rx=50;rx<SW-50;rx+=Math.floor(70+rFl()*90))drawFlower(Math.floor(rx/P),GY-4,flC[Math.floor(rFl()*3)]);
+  // Gold sparkles in canopy
+  const rSp=mkRng(55);fCtx.shadowColor=C.goldMd;fCtx.shadowBlur=8;
+  for(let i=0;i<180;i++){const sx=Math.floor(rSp()*SW/P),sy=Math.floor(rSp()*(FH*0.55/P));fp_(rSp()>0.5?C.goldMd:C.goldLt,sx,sy,1,1);}
+  fCtx.shadowBlur=0;
+})();
+
+// ── FOG ─────────────────────────────────────────────────────
+const fogCanvas=document.getElementById('fog-canvas');
+const FOGH=160;fogCanvas.width=SW;fogCanvas.height=FOGH;
+const fogCtx=fogCanvas.getContext('2d');
+let fo1=0,fo2=0;
+function animFog(){
+  fogCtx.clearRect(0,0,SW,FOGH);
+  [{off:fo1,y:FOGH*0.55,h:65,col:'rgba(26,90,40,0.13)',speed:0.55},{off:fo2,y:FOGH*0.72,h:45,col:'rgba(18,70,30,0.09)',speed:0.33}].forEach(f=>{
+    for(let gx=-60;gx<SW/P+60;gx+=3){
+      const wx=(gx*P+f.off)%(SW+240)-120;
+      const wob=Math.sin((gx+f.off*0.008)*0.09)*15;
+      fogCtx.fillStyle=f.col;fogCtx.fillRect(wx,f.y+wob*0.4,P*3,Math.max(0,f.h+wob));
+    }
+  });
+  fo1+=0.55;fo2+=0.33;if(fo1>SW+240)fo1=0;if(fo2>SW+240)fo2=0;
+  requestAnimationFrame(animFog);
+}animFog();
+
+// ── RAIN ────────────────────────────────────────────────────
+const rainCanvas=document.getElementById('rain-canvas');
+rainCanvas.width=SW;rainCanvas.height=SH;
+const rCtx=rainCanvas.getContext('2d');
+const rngR=mkRng(55);
+const DROPS=Array.from({length:520},()=>({gx:Math.floor(rngR()*SW/P),gy:Math.floor(rngR()*SH/P),spd:3+Math.floor(rngR()*4),len:3+Math.floor(rngR()*5),drift:-(1+Math.floor(rngR()*2)),col:rngR()>0.4?C.rainA:C.rainB,bright:rngR()>0.82}));
+function animRain(){
+  rCtx.clearRect(0,0,SW,SH);
+  DROPS.forEach(d=>{
+    rCtx.fillStyle=d.col;
+    for(let i=0;i<d.len;i++)rCtx.fillRect((d.gx+d.drift*i)*P,(d.gy+i)*P,P,P);
+    if(d.bright){rCtx.fillStyle='rgba(200,255,210,0.9)';rCtx.fillRect(d.gx*P,d.gy*P,P,P);}
+    d.gy+=d.spd;d.gx+=d.drift;
+    if(d.gy*P>SH+20){d.gy=-d.len-2;d.gx=Math.floor(Math.random()*SW/P);}
+    if(d.gx*P<-P*4){d.gx=Math.floor((SW+P*8)/P);}
+  });requestAnimationFrame(animRain);
+}animRain();
+
+// ── FIREFLIES ───────────────────────────────────────────────
+const ffCanvas=document.getElementById('ff-canvas');
+ffCanvas.width=SW;ffCanvas.height=SH;
+const ffCtx=ffCanvas.getContext('2d');
+const rngFF=mkRng(77);
+const FFS=Array.from({length:80},()=>({x:rngFF()*SW,y:SH*0.18+rngFF()*(SH*0.62),vx:(rngFF()-0.5)*1.1,vy:(rngFF()-0.5)*0.8,ph:rngFF()*Math.PI*2,phS:0.016+rngFF()*0.028,col:rngFF()>0.45?C.ff1:C.ff2,sz:rngFF()>0.7?2:1}));
+function animFF(){
+  ffCtx.clearRect(0,0,SW,SH);
+  FFS.forEach(f=>{
+    f.ph+=f.phS;f.x+=f.vx+Math.sin(f.ph*0.55)*0.7;f.y+=f.vy+Math.cos(f.ph*0.38)*0.5;
+    if(f.x<0)f.x=SW;if(f.x>SW)f.x=0;if(f.y<SH*0.1)f.y=SH*0.8;if(f.y>SH-180)f.y=SH*0.2;
+    const glow=(Math.sin(f.ph)+1)*0.5;
+    const gx=Math.floor(f.x/P)*P,gy=Math.floor(f.y/P)*P,gs=f.sz*P;
+    ffCtx.globalAlpha=0.2+glow*0.8;ffCtx.shadowColor=f.col;ffCtx.shadowBlur=12+glow*14;
+    ffCtx.fillStyle=f.col;ffCtx.fillRect(gx,gy,gs,gs);
+    if(glow>0.6){ffCtx.fillStyle='#ffffff';ffCtx.fillRect(gx,gy,P,P);}
+  });
+  ffCtx.globalAlpha=1;ffCtx.shadowBlur=0;requestAnimationFrame(animFF);
+}requestAnimationFrame(animFF);
+
+// ── CAM FRAME ───────────────────────────────────────────────
+const CAM_W=320,CAM_H=180,PAD=P*12;
+const CVW=CAM_W+PAD*2,CVH=CAM_H+PAD*2+P*6;
+const camCanvas=document.getElementById('cam-canvas');
+camCanvas.width=CVW;camCanvas.height=CVH;
+const cCtx=camCanvas.getContext('2d');
+const IX=PAD,IY=PAD;
+
+function pixelRoot(x1,y1,x2,y2,steps,thick,seed){
+  const r=mkRng(seed),pts=[];
+  for(let i=0;i<=steps;i++){
+    const t=i/steps,wob=Math.sin(t*Math.PI)*18;
+    pts.push([Math.round((x1+(x2-x1)*t+(r()-0.5)*wob)/P)*P,Math.round((y1+(y2-y1)*t+(r()-0.5)*wob*0.7)/P)*P]);
+  }
+  for(let i=0;i<pts.length-1;i++){
+    const t=i/steps,w=Math.max(P,thick-Math.floor(t*(thick-P)));
+    const[px_,py_]=pts[i];
+    cCtx.fillStyle=C.rootOut;cCtx.fillRect(px_-w/2-P,py_-w/2-P,w+P*2,w+P*2);
+    cCtx.fillStyle=C.rootDk;cCtx.fillRect(px_-w/2,py_-w/2,w,w);
+    cCtx.fillStyle=C.rootMd;cCtx.fillRect(px_-w/2,py_-w/2,w-P,w-P);
+    cCtx.fillStyle=C.rootLt;cCtx.fillRect(px_-w/2,py_-w/2,P,P);
+    if(w>=P*2){cCtx.fillStyle=i%2===0?C.rootDk:C.rootMd;cCtx.fillRect(px_+w/2-P,py_-w/2,P,P);}
+  }
+  for(let i=1;i<pts.length-1;i+=Math.max(2,Math.floor(steps/6))){
+    const[lx,ly]=pts[i],rL=mkRng(seed+i),side=rL()>0.5?1:-1;
+    cCtx.shadowColor=C.glLt;cCtx.shadowBlur=6;
+    cCtx.fillStyle=C.tFtMid;cCtx.fillRect(lx+side*P*2,ly-P*2,P,P*3);
+    cCtx.fillStyle=C.tFtLit;cCtx.fillRect(lx+side*P*2-P*side,ly-P*3,P,P);cCtx.fillRect(lx+side*P*2+P*side,ly-P*2,P,P);
+    cCtx.fillStyle=C.glHi;cCtx.fillRect(lx+side*P*2,ly-P*3,P,P);cCtx.shadowBlur=0;
+  }
+}
+function camSparkle(x,y,big){
+  cCtx.shadowColor=C.goldMd;cCtx.shadowBlur=big?14:8;cCtx.fillStyle=C.goldMd;
+  cCtx.fillRect(x-P,y,P,P);cCtx.fillRect(x+P,y,P,P);cCtx.fillRect(x,y-P,P,P);cCtx.fillRect(x,y+P,P,P);
+  cCtx.fillStyle=C.goldHi;cCtx.fillRect(x,y,P,P);cCtx.shadowBlur=0;
+}
+
+function drawCamFrame(){
+  cCtx.clearRect(0,0,CVW,CVH);
+  // Border
+  cCtx.fillStyle=C.rootOut;cCtx.fillRect(IX-P*2,IY-P*2,CAM_W+P*4,CAM_H+P*4);
+  cCtx.fillStyle=C.rootDk;cCtx.fillRect(IX-P,IY-P,CAM_W+P*2,CAM_H+P*2);
+  cCtx.fillStyle=C.rootMd;
+  cCtx.fillRect(IX,IY,CAM_W,P);cCtx.fillRect(IX,IY+CAM_H-P,CAM_W,P);
+  cCtx.fillRect(IX,IY,P,CAM_H);cCtx.fillRect(IX+CAM_W-P,IY,P,CAM_H);
+  cCtx.shadowColor=C.glLt;cCtx.shadowBlur=12;cCtx.strokeStyle=C.glMd;cCtx.lineWidth=1;
+  cCtx.strokeRect(IX+P+0.5,IY+P+0.5,CAM_W-P*2,CAM_H-P*2);cCtx.shadowBlur=0;
+  // Corner brackets
+  [[IX,IY],[IX+CAM_W,IY],[IX,IY+CAM_H],[IX+CAM_W,IY+CAM_H]].forEach(([cx,cy])=>{
+    cCtx.fillStyle=C.rootOut;cCtx.fillRect(cx-P*3,cy-P*3,P*6,P*6);
+    cCtx.fillStyle=C.goldDk;cCtx.fillRect(cx-P*2,cy-P*2,P*4,P*4);
+    cCtx.fillStyle=C.goldMd;cCtx.fillRect(cx-P,cy-P,P*2,P*2);
+    cCtx.fillStyle=C.goldHi;cCtx.fillRect(cx-P,cy-P,P,P);
+    const sx=cx<CVW/2?1:-1,sy=cy<CVH/2?1:-1;
+    cCtx.fillStyle=C.goldDk;cCtx.fillRect(cx+sx*P*2,cy-P,P*4,P*2);cCtx.fillRect(cx-P,cy+sy*P*2,P*2,P*4);
+  });
+  // Roots
+  pixelRoot(IX,IY,IX-PAD+P*3,IY-PAD+P*4,16,P*3,101);pixelRoot(IX,IY,IX-PAD+P*6,IY+CAM_H*0.28,13,P*2,102);pixelRoot(IX,IY,IX+CAM_W*0.22,IY-PAD+P*3,13,P*2,103);
+  pixelRoot(IX+CAM_W,IY,IX+CAM_W+PAD-P*3,IY-PAD+P*4,16,P*3,201);pixelRoot(IX+CAM_W,IY,IX+CAM_W+PAD-P*6,IY+CAM_H*0.24,13,P*2,202);pixelRoot(IX+CAM_W,IY,IX+CAM_W*0.78,IY-PAD+P*3,13,P*2,203);
+  pixelRoot(IX,IY+CAM_H,IX-PAD+P*3,IY+CAM_H+PAD-P*3,16,P*3,301);pixelRoot(IX,IY+CAM_H,IX-PAD+P*7,IY+CAM_H*0.74,12,P*2,302);pixelRoot(IX,IY+CAM_H,IX+CAM_W*0.22,IY+CAM_H+PAD-P*4,12,P*2,303);
+  pixelRoot(IX+CAM_W,IY+CAM_H,IX+CAM_W+PAD-P*3,IY+CAM_H+PAD-P*3,16,P*3,401);pixelRoot(IX+CAM_W,IY+CAM_H,IX+CAM_W+PAD-P*7,IY+CAM_H*0.78,12,P*2,402);pixelRoot(IX+CAM_W,IY+CAM_H,IX+CAM_W*0.78,IY+CAM_H+PAD-P*4,12,P*2,403);
+  pixelRoot(IX,IY+CAM_H*0.5,IX-PAD+P*4,IY+CAM_H*0.42,10,P*2,501);pixelRoot(IX+CAM_W,IY+CAM_H*0.5,IX+CAM_W+PAD-P*4,IY+CAM_H*0.56,10,P*2,601);
+  pixelRoot(IX+CAM_W*0.5,IY,IX+CAM_W*0.5+P*5,IY-PAD+P*4,9,P*2,701);pixelRoot(IX+CAM_W*0.5,IY+CAM_H,IX+CAM_W*0.5-P*4,IY+CAM_H+PAD-P*4,9,P*2,801);
+  // Sparkles
+  [[IX-PAD+P*2,IY-PAD+P*3,true],[IX+CAM_W+PAD-P*4,IY-PAD+P*3,true],[IX-PAD+P*2,IY+CAM_H+PAD-P*3,true],[IX+CAM_W+PAD-P*4,IY+CAM_H+PAD-P*3,true],[IX+CAM_W*0.5,IY-PAD+P*2,false],[IX-PAD+P*3,IY+CAM_H*0.5,false],[IX+CAM_W+PAD-P*4,IY+CAM_H*0.5,false]].forEach(([sx,sy,big])=>camSparkle(sx,sy,big));
+  // Mossy base strip
+  const baseY=IY+CAM_H+PAD-P*2;
+  for(let gx=0;gx<CVW/P;gx++){
+    const h=1+Math.floor(Math.abs(Math.sin(gx*0.21)+Math.sin(gx*0.13))*1.2);
+    cCtx.fillStyle=C.tFtOut;cCtx.fillRect(gx*P,baseY-h*P-P,P,P);
+    cCtx.fillStyle=C.gndHi;cCtx.fillRect(gx*P,baseY-h*P,P,h*P);
+    cCtx.fillStyle=C.tFtMid;cCtx.fillRect(gx*P,baseY-h*P,P,Math.ceil(h*P*0.5));
+    if(gx%7===0){cCtx.shadowColor=C.glLt;cCtx.shadowBlur=5;cCtx.fillStyle=C.tFtHi;cCtx.fillRect(gx*P,baseY-h*P-P*2,P,P*2);cCtx.shadowBlur=0;}
+  }
+}
+drawCamFrame();
+
+// ── DRAG & SAVE ─────────────────────────────────────────────
+const camWrapper=document.getElementById('cam-wrapper');
+const savedPos=(()=>{try{return JSON.parse(localStorage.getItem('cam_pos'));}catch{return null;}})();
+camWrapper.style.left=(savedPos?.x??18)+'px';
+camWrapper.style.top=(savedPos?.y??(SH-CVH-300+40))+'px';
+let drag=false,dox=0,doy=0;
+const toast=document.getElementById('save-toast');let toastTimer;
+camWrapper.addEventListener('mousedown',e=>{drag=true;dox=e.clientX-camWrapper.offsetLeft;doy=e.clientY-camWrapper.offsetTop;camWrapper.classList.add('dragging');e.preventDefault();});
+document.addEventListener('mousemove',e=>{if(!drag)return;camWrapper.style.left=Math.max(0,Math.min(SW-CVW,e.clientX-dox))+'px';camWrapper.style.top=Math.max(0,Math.min(SH-CVH,e.clientY-doy))+'px';});
+document.addEventListener('mouseup',()=>{if(!drag)return;drag=false;camWrapper.classList.remove('dragging');localStorage.setItem('cam_pos',JSON.stringify({x:camWrapper.offsetLeft,y:camWrapper.offsetTop}));toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2000);});
+</script>
+</body>
+</html>

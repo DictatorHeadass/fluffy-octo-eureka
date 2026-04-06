@@ -1,0 +1,341 @@
+/* === Minecraft Themed Style.css === */
+
+/* 1. Font Import */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Press Start 2P', monospace; /* Pixel font */
+    background-image: url("spruce_planks.png"); /* Assuming this image exists in the same directory */
+    background-size: 64px; /* Slightly smaller for more visible tiling */
+    background-repeat: repeat;
+    background-attachment: fixed;
+    /* Adjusted filter for better contrast and vibrancy on planks */
+    filter: brightness(0.85) contrast(1.2) saturate(1.1);
+    color: white;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    -webkit-text-stroke: 0.5px #222; /* Stronger black outline for text */
+    text-shadow:
+        1px 1px 0px rgba(0,0,0,0.8), /* Sharper, blockier text shadow */
+        -1px 1px 0px rgba(0,0,0,0.8),
+        1px -1px 0px rgba(0,0,0,0.8),
+        -1px -1px 0px rgba(0,0,0,0.8);
+    min-height: 100vh; /* Ensure body takes full viewport height */
+    display: flex;
+    flex-direction: column;
+}
+
+/* Container to center content - More blocky and darker */
+.container {
+    max-width: 1400px; /* Expanded container width for more compactness */
+    margin: 40px auto;
+    background-color: rgba(10, 10, 10, 0.95); /* Darker, less transparent */
+    padding: 30px;
+    border: 6px solid #4a4a4a; /* Chunkier border, classic stone/cobble grey */
+    border-radius: 4px; /* More blocky corners */
+    box-shadow: 0 0 25px rgba(0, 0, 0, 0.7); /* Stronger shadow for depth */
+    flex-grow: 1; /* Allow content to push footer down */
+}
+
+/* Header - More Minecraft-y Gold */
+h1, h2, h3 {
+    font-family: 'Press Start 2P', monospace;
+    color: #ffcc00; /* Richer gold color */
+    text-shadow: 3px 3px 0px #880000; /* Red-brown shadow for a fiery/gold block effect */
+    margin-bottom: 20px;
+    padding-bottom: 5px;
+    border-bottom: 3px solid #880000; /* Consistent border for headings */
+}
+
+h1 {
+    font-size: 2.5em;
+    padding-top: 10px;
+}
+
+h2 {
+    font-size: 1.8em;
+    margin-top: 40px;
+}
+
+/* General text readability - Adjusted outline/shadow for consistency */
+p, li, span { /* Exclude 'a' for specific link styling */
+    color: white;
+    -webkit-text-stroke: 0.4px #111; /* Slightly less aggressive outline */
+    text-shadow:
+        0.8px 0.8px 0px rgba(0,0,0,0.7),
+        -0.8px 0.8px 0px rgba(0,0,0,0.7),
+        0.8px -0.8px 0px rgba(0,0,0,0.7),
+        -0.8px -0.8px 0px rgba(0,0,0,0.7);
+    line-height: 1.5; /* Reduced line height for more compactness */
+    margin-bottom: 10px;
+}
+
+/* Navigation bar - Dark stone */
+nav {
+    background-color: #2a2a2a; /* Darker, stone-like */
+    padding: 10px 0;
+    border-bottom: 4px solid #5a5a5a; /* Chunky, lighter stone border */
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); /* Shadow for lift */
+}
+
+nav ul {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+nav ul li {
+    margin: 5px 8px; /* Slightly more compact */
+}
+
+nav ul li a {
+    display: inline-block;
+    background-color: #3f3f3f; /* Darker stone button */
+    padding: 10px 18px; /* Adjusted padding */
+    text-decoration: none;
+    color: white;
+    -webkit-text-stroke: 0.3px #000;
+    text-shadow:
+        0.5px 0.5px 0px rgba(0,0,0,0.7),
+        -0.5px 0.5px 0px rgba(0,0,0,0.7),
+        0.5px -0.5px 0px rgba(0,0,0,0.7),
+        -0.5px -0.5px 0px rgba(0,0,0,0.7);
+    border: 3px solid #6a6a6a; /* Lighter stone border */
+    border-radius: 3px; /* Even more blocky */
+    transition: all 0.1s ease-out; /* Sharper transition */
+    font-family: 'Press Start 2P', monospace;
+    box-shadow: inset 0 -3px 0px rgba(0,0,0,0.5); /* Bottom shadow for depth */
+}
+
+nav ul li a:hover {
+    background-color: #6aaa6b; /* Classic Minecraft green */
+    color: white;
+    border-color: #9bcc9a; /* Lighter green border */
+    -webkit-text-stroke: 0.2px #000;
+    text-shadow: 1px 1px 0px rgba(0,0,0,0.8);
+    transform: translateY(-2px); /* Slight lift */
+    box-shadow: inset 0 -1px 0px rgba(0,0,0,0.5), 0 3px 5px rgba(0,0,0,0.3); /* Lifted shadow */
+}
+
+nav ul li a:active { /* Pressed state for navigation */
+    background-color: #3d6b52; /* Darker green when pressed */
+    transform: translateY(0);
+    box-shadow: inset 0 2px 0px rgba(0,0,0,0.5); /* Inset shadow to look pressed */
+}
+
+.active {
+    background-color: #6aaa6b; /* Classic Minecraft green */
+    color: white;
+    border-color: #9bcc9a;
+    -webkit-text-stroke: 0.2px #000;
+    text-shadow: 1px 1px 0px rgba(0,0,0,0.8);
+    box-shadow: inset 0 2px 0px rgba(0,0,0,0.5); /* Looks slightly pressed */
+}
+
+/* Buttons (Unified Style) */
+button, .button, input[type="submit"] {
+    font-family: 'Press Start 2P', monospace;
+    background-color: #5e9c76; /* Green button color */
+    color: white;
+    -webkit-text-stroke: 0.3px #000;
+    text-shadow:
+        0.6px 0.6px 0px rgba(0,0,0,0.7),
+        -0.6px 0.6px 0px rgba(0,0,0,0.7),
+        0.6px -0.6px 0px rgba(0,0,0,0.7),
+        -0.6px -0.6px 0px rgba(0,0,0,0.7);
+    padding: 12px 25px; /* More generous padding */
+    border: 3px solid #3d6b52; /* Darker green border */
+    border-radius: 4px; /* Consistent blockiness */
+    cursor: pointer;
+    text-transform: uppercase;
+    box-shadow: inset 0 -4px 0px rgba(0,0,0,0.4); /* Stronger bottom shadow */
+    transition: all 0.1s ease-out; /* Sharper transition */
+    margin: 15px 5px; /* More space around buttons */
+}
+
+button:hover, .button:hover, input[type="submit"]:hover {
+    background-color: #7bca7c; /* Lighter green on hover */
+    color: white;
+    border-color: #a0ff80; /* Brighter border */
+    -webkit-text-stroke: 0.2px #000;
+    text-shadow: 1px 1px 0px rgba(0,0,0,0.8);
+    transform: translateY(-3px); /* More pronounced lift */
+    box-shadow: inset 0 -1px 0px rgba(0,0,0,0.4), 0 5px 10px rgba(0,0,0,0.3); /* Lifted shadow */
+}
+
+button:active, .button:active, input[type="submit"]:active { /* Pressed state */
+    background-color: #3d6b52; /* Darker green when pressed */
+    transform: translateY(0);
+    box-shadow: inset 0 4px 0px rgba(0,0,0,0.4); /* Inset shadow to look pressed */
+}
+
+/* Modlist Items - Inventory Slot Feel (More Compact Layout) */
+ul.modlist {
+    list-style-type: none;
+    padding: 0;
+    margin-top: 20px;
+    display: grid; /* Use CSS Grid for a compact layout */
+    /* Auto-fill columns: min width 160px, but flex to fill 1fr (allows more columns) */
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px; /* Slightly reduced gap */
+    justify-content: center; /* Center items in the grid */
+}
+
+ul.modlist li {
+    background-color: #2c2c2c; /* Dark grey, stone-like background */
+    margin: 0; /* Reset margin as grid handles spacing */
+    padding: 8px; /* Reduced padding for smaller items */
+    border: 3px solid #5a5a5a; /* Stone-like border */
+    border-radius: 4px;
+    box-shadow: inset 0 -3px 0px rgba(0,0,0,0.4), 0 5px 10px rgba(0, 0, 0, 0.3); /* Depth shadow */
+    transition: all 0.1s ease-out;
+    text-align: center; /* Center text within item for a 'block' feel */
+    display: flex; /* Flexbox inside to center content vertically/horizontally */
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 80px; /* Reduced minimum height for more square-like appearance */
+}
+
+ul.modlist li:hover {
+    background-color: #3f3f3f; /* Slightly lighter grey on hover */
+    border-color: #7a7a7a; /* Lighter border */
+    transform: translateY(-2px);
+    box-shadow: inset 0 -1px 0px rgba(0,0,0,0.4), 0 8px 15px rgba(0, 0, 0, 0.4);
+}
+
+ul.modlist li a {
+    color: #ffed87; /* Golden link color */
+    text-decoration: none;
+    -webkit-text-stroke: 0.3px #000;
+    text-shadow: 1px 1px 0px rgba(0,0,0,0.7);
+    font-weight: normal;
+    font-size: 0.85em; /* Reduced font size for compactness */
+    display: block; /* Make the whole area clickable */
+    transition: color 0.1s ease-out;
+    word-break: break-word; /* Ensure long names wrap */
+    hyphens: auto; /* Allow hyphenation if needed */
+    line-height: 1.2; /* Tighter line height for text in small boxes */
+}
+
+ul.modlist li a:hover {
+    color: #fff900; /* Brighter gold on hover */
+    text-decoration: underline;
+}
+
+/* Footer - Darker wood/dirt feel */
+footer {
+    background-color: #221a00; /* Very dark brown/dirt color */
+    color: #c0c0c0;
+    text-align: center;
+    padding: 20px;
+    font-size: 14px;
+    border-top: 4px solid #4a3a00; /* Darker brown border */
+    box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.5);
+    margin-top: auto; /* Ensures footer is always at the bottom */
+}
+
+footer a {
+    color: #ffed87; /* Consistent golden link color */
+    text-decoration: none;
+    margin: 0 10px;
+    -webkit-text-stroke: 0.3px #000;
+    text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.7);
+}
+
+footer a:hover {
+    text-decoration: underline;
+    color: #fff900;
+}
+
+
+/* Responsive */
+/* Adjusted general responsive for wider container */
+@media screen and (max-width: 1440px) { /* New breakpoint for very large screens */
+    .container {
+        max-width: 1200px;
+    }
+}
+
+@media screen and (max-width: 1200px) { /* Adjust breakpoint for larger tablets/laptops */
+    .container {
+        max-width: 992px; /* Adjust container width down for smaller screens */
+    }
+    ul.modlist {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+}
+@media screen and (max-width: 992px) { /* Adjust breakpoint for tablet sizes */
+    .container {
+        max-width: 768px; /* Further adjust container width */
+    }
+    ul.modlist {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 8px;
+    }
+    ul.modlist li {
+        min-height: 70px;
+    }
+    ul.modlist li a {
+        font-size: 0.8em;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    /* General page elements (if not handled by main style.css) */
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    .container { margin: 20px auto; padding: 20px; max-width: 90%; /* Use percentage for flexibility */ }
+    nav ul { flex-direction: column; gap: 8px; }
+    nav ul li a { font-size: 0.9em; padding: 8px 15px; }
+    button, .button, input[type="submit"] { padding: 10px 20px; font-size: 0.9em; }
+
+    /* Modlist specific for smaller screens */
+    ul.modlist {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); /* Even smaller for mobile */
+        gap: 8px;
+    }
+    ul.modlist li {
+        padding: 6px;
+        min-height: 60px; /* Smaller min height */
+    }
+    ul.modlist li a {
+        font-size: 0.75em;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    /* General page elements (if not handled by main style.css) */
+    body { background-size: 32px; }
+    h1 { font-size: 1.8em; }
+    h2 { font-size: 1.3em; }
+    .container { padding: 15px; border: 4px solid #4a4a4a; max-width: 95%; /* Even wider percentage for very small screens */ }
+    nav ul li a { font-size: 0.8em; padding: 6px 12px; }
+    button, .button, input[type="submit"] { padding: 8px 15px; font-size: 0.8em; }
+
+    /* Modlist specific for very small screens */
+    ul.modlist {
+        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); /* Even smaller grid items */
+    }
+    ul.modlist li {
+        padding: 5px;
+        font-size: 0.8em;
+        min-height: 50px;
+    }
+    ul.modlist li a {
+        font-size: 0.65em;
+        line-height: 1.1; /* Very tight line height */
+    }
+}

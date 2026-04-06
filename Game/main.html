@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>A New Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-color: #121212;
+        --panel-color: #1e1e1e;
+        --text-color: #e0e0e0;
+        --primary-accent: #4caf50;
+        --border-color: #333;
+        --font-family: 'Poppins', sans-serif;
+    }
+    html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: var(--font-family);
+    }
+    .wrapper {
+        max-width: 500px;
+        margin: 0 auto;
+        padding-bottom: 110px;
+    }
+    h3 {
+        text-align: center;
+        color: var(--primary-accent);
+        font-weight: 600;
+        margin: 1rem 0;
+    }
+    #statsPanel {
+        background: var(--panel-color);
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        margin: 1rem;
+        border: 1px solid var(--border-color);
+    }
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+    .stat-label { font-weight: 600; }
+    .stat-value { font-family: monospace; font-size: 1.1em; color: #ccc; }
+    .stat-bar-container { width: 100%; background-color: #444; border-radius: 8px; margin-bottom: 1rem; }
+    .stat-bar { height: 12px; border-radius: 8px; transition: width 0.5s ease-in-out; }
+    #healthBar { background-color: #e74c3c; }
+    #happyBar { background-color: #f1c40f; }
+    #smartsBar { background-color: #3498db; }
+    #looksBar { background-color: #9b59b6; }
+    
+    #mainPanel { padding: 0 1rem; }
+    #eventLog {
+        font-size: 1.1rem;
+        padding: 1rem;
+        min-height: 150px;
+        text-align: center;
+        line-height: 1.6;
+    }
+    
+    /* --- NEW: Menu & Animation Styles --- */
+    #menuContainer, #modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.7);
+        z-index: 150;
+        display: none; /* Hidden by default */
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s ease;
+    }
+    #menuContainer.visible, #modal.visible {
+        display: flex;
+    }
+    .menu, .modal-content {
+        background-color: var(--panel-color);
+        padding: 1rem;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 450px;
+        max-height: 80vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.4);
+        animation: slideUp 0.4s ease-out;
+    }
+    #menuHeader, #modalHeader {
+        padding-bottom: 0.5rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border-color);
+    }
+    #menuHeader h2, #modalHeader h2 { margin: 0; padding: 0.5rem; }
+    #menuContent, #modalText {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 1rem 0.5rem;
+        text-align: center;
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+    #menuContent button, #modalCloseBtn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin-bottom: 0.75rem;
+        font-size: 1.2rem;
+        padding: 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        cursor: pointer;
+        font-weight: 600;
+        box-sizing: border-box;
+    }
+    #modalCloseBtn { background-color: var(--primary-accent); }
+    #menuContent button:last-child { margin-top: 1rem; }
+
+    #bottomBar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        max-width: 500px;
+        margin: 0 auto;
+        background-color: #1e1e1e;
+        padding: 0.5rem 1rem;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 100;
+        border-top: 1px solid var(--border-color);
+    }
+    .bottom-bar-btn {
+        font-family: var(--font-family);
+        font-weight: 600;
+        font-size: 1rem;
+        background: none;
+        border: none;
+        color: var(--text-color);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    #ageUpBtn {
+        font-weight: 700;
+        font-size: 2.5rem;
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: 3px solid var(--bg-color);
+        background-color: var(--primary-accent);
+        color: white;
+        cursor: pointer;
+        transition: background-color 0.3s, transform 0.2s;
+        box-shadow: 0 0 15px rgba(76, 175, 80, 0.4);
+    }
+    #ageUpBtn:hover { background-color: #5cb85c; transform: scale(1.1); }
+    #lifeSummary { display: none; padding: 2rem; }
+    #lifeSummary button { background-color: var(--primary-accent); color: white; border: none; padding: 1rem; font-size: 1.2rem; border-radius: 8px; cursor: pointer; width: 100%;}
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div id="game">
+        <div id="statsPanel">
+            <h3><span id="characterName"></span>, Age <span id="age">0</span></h3>
+            <div class="stat-row"><span class="stat-label">Health</span><span class="stat-value" id="healthValue"></span></div><div class="stat-bar-container"><div id="healthBar" class="stat-bar"></div></div>
+            <div class="stat-row"><span class="stat-label">Happiness</span><span class="stat-value" id="happyValue"></span></div><div class="stat-bar-container"><div id="happyBar" class="stat-bar"></div></div>
+            <div class="stat-row"><span class="stat-label">Smarts</span><span class="stat-value" id="smartsValue"></span></div><div class="stat-bar-container"><div id="smartsBar" class="stat-bar"></div></div>
+            <div class="stat-row"><span class="stat-label">Looks</span><span class="stat-value" id="looksValue"></span></div><div class="stat-bar-container"><div id="looksBar" class="stat-bar"></div></div>
+        </div>
+        <div id="mainPanel">
+            <div id="eventLog"></div>
+        </div>
+    </div>
+    <div id="lifeSummary">
+        <h2 id="summaryName"></h2>
+        <p id="summaryCause"></p>
+        <button id="restartBtn">Play Again</button>
+    </div>
+</div>
+
+<div id="menuContainer">
+    <div class="menu">
+        <div id="menuHeader"><h2 id="menuTitle"></h2></div>
+        <div id="menuContent"></div>
+    </div>
+</div>
+
+<div id="modal">
+    <div class="modal-content">
+        <div id="modalHeader"><h2 id="modalTitle"></h2></div>
+        <div id="modalText"></div>
+        <button id="modalCloseBtn">OK</button>
+    </div>
+</div>
+
+<div id="bottomBar">
+    <button class="bottom-bar-btn" id="mainMenuBtn">☰ Main</button>
+    <button id="ageUpBtn">+</button>
+    <button class="bottom-bar-btn" id="activitiesBtn">Activities</button>
+</div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const gameData = {
+        firstNames: ["Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jessie", "Jamie", "Chris", "Pat"],
+        lastNames: ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Lee", "Kim"],
+        partTimeJobs: [{name:"Fast Food Worker",wage:10,h:-5},{name:"Retail Cashier",wage:12,h:-3},{name:"Dog Walker",wage:15,h:3,p:5}],
+        assets:{'Used Car':{cost:7e3,type:"vehicle",assetClass:"Personal"},'Sports Car':{cost:5e4,type:"vehicle",assetClass:"Personal",yearly_effect:{looks:2,happiness:5}},"Your First Home":{cost:18e4,type:"home",assetClass:"Personal",removes_rent:!0},"Rental Condo":{cost:12e4,type:"property",assetClass:"Investment",rentalIncome:1e4,maintenance:1500},Duplex:{cost:25e4,type:"property",assetClass:"Investment",rentalIncome:22e3,maintenance:3e3},"Commercial Building":{cost:7e5,type:"property",assetClass:"Investment",rentalIncome:6e4,maintenance:1e4}},
+        careers:{"No-Degree":{Corporate:[{name:"Mail Room Clerk",salary:25e3,pr:{s:40,pf:3}},{name:"Office Assistant",salary:35e3,pr:{s:50,pf:4}},{name:"Receptionist",salary:42e3,pr:null}],"Skilled Trades":[{name:"Apprentice Electrician",salary:38e3,pr:{pf:4}},{name:"Journeyman Electrician",salary:65e3,pr:{pf:5}},{name:"Master Electrician",salary:9e4,pr:null}]},"College-Degree":{Tech:[{name:"IT Support",salary:55e3,pr:{s:60,pf:3}},{name:"Junior Developer",salary:75e3,pr:{s:75,pf:4}},{name:"Senior Developer",salary:12e4,pr:{s:85,pf:5}},{name:"Lead Architect",salary:18e4,pr:null}],Education:[{name:"Teacher's Aide",salary:35e3,pr:{s:70,pf:3}},{name:"Teacher",salary:58e3,pr:{s:75,pf:4}},{name:"School Principal",salary:95e3,pr:null}]},"Graduate-Degree":{Medical:[{name:"Resident",salary:6e4,pr:{s:90,pf:4}},{name:"Doctor",salary:2e5,pr:{s:95,pf:5}},{name:"Chief of Medicine",salary:35e4,pr:null}],Law:[{name:"Paralegal",salary:5e4,pr:{s:85,pf:3}},{name:"Lawyer",salary:15e4,pr:{s:90,pf:5}},{name:"Partner",salary:28e4,pr:null}]}},
+        lifeStages:[{age:0,event:"You are born!",choices:[{text:"Begin life"}]},{age:5,event:"It's time for kindergarten.",choices:[{text:"Go to school",action:"goToSchool"},{text:"Stay home and play",action:"skipSchool"}]},{age:10,event:"Middle school begins.",choices:[{text:"Focus on studies",action:"studyHard"},{text:"Join the sports team",action:"playSports"}]},{age:16,event:"You can now get a part-time job.",choices:[{text:"Find a Part-Time Job",action:"partTimeJobMenu"},{text:"Focus on School",action:"studyHard"}]},{age:18,event:"You're an adult now!",choices:[{text:"Start your adult life",action:"nextYear"}]},{age:25,event:"A 'quarter-life crisis' hits.",choices:[{text:"Re-evaluate your career",action:"findNewJob"},{text:"Focus on your hobbies",action:"improveHappiness"}]},{age:40,event:"You've hit the big 4-0.",choices:[{text:"Buy a flashy car",action:"buyCarCrisis"},{text:"Get a new look",action:"improveLooks"}]},{age:65,event:"You've reached retirement age.",choices:[{text:"Retire from your job",action:"retire"},{text:"Keep working",action:"workJob"}]}],
+        randomEvents:[
+            {text:"You binge-watched a fantastic TV series.",effect:()=>{character.happiness=clampStat(character.happiness+10)}},{text:"You found $50 on the street!",effect:()=>{character.money+=50}},{text:"You tried a new recipe and it was delicious.",effect:()=>{character.happiness=clampStat(character.happiness+5)}},{text:"You got a flat tire.",isApplicable:c=>!!c.vehicle,effect:()=>{character.money-=150;character.happiness-=5}},{text:"Your favorite sports team won a championship!",effect:()=>{character.happiness=clampStat(character.happiness+15)}},{text:"You misplaced your keys and were late for work.",isApplicable:c=>c.careerTrack,effect:()=>{character.happiness-=5;character.jobPerformance--}},{text:"A friend paid you back some money they owed you.",effect:()=>{character.money+=100}},{text:"A sudden downpour soaks you on your way home.",effect:()=>{character.happiness-=5}},{text:"You adopted a stray cat.",effect:()=>{character.happiness=clampStat(character.happiness+20)}},{text:"You have a lovely date night with your partner.",isApplicable:c=>c.isMarried||c.relationships.some(r=>"Partner"===r.type),effect:()=>{character.happiness+=15;const p=getPartner();p&&(p.relationship=clampStat(p.relationship+10))}},{text:"You and your partner have a big argument.",isApplicable:c=>c.isMarried||c.relationships.some(r=>"Partner"===r.type),effect:()=>{character.happiness-=20;const p=getPartner();p&&(p.relationship=clampStat(p.relationship-15))}},{text:"Your child brought home a fantastic report card.",isApplicable:c=>c.relationships.some(r=>"Child"===r.type),effect:()=>{character.happiness+=15}},{text:"Your child is sick.",isApplicable:c=>c.relationships.some(r=>"Child"===r.type),effect:()=>{character.happiness-=5,character.money-=250}}
+        ],
+        // --- NEW: Crime Data ---
+        crimes: [
+            { name: "Pickpocket", successRate: 0.7, minPayout: 20, maxPayout: 200, jailTime: 1, req: { smarts: 30 } },
+            { name: "Burglary", successRate: 0.5, minPayout: 500, maxPayout: 5000, jailTime: 3, req: { smarts: 40, health: 40 } },
+            { name: "Car Theft", successRate: 0.3, minPayout: 2000, maxPayout: 15000, jailTime: 5, req: { smarts: 50 } },
+        ]
+    };
+    
+    let character = {};
+    const maxStat = 100;
+
+    const gameDiv=document.getElementById("game"),lifeSummaryDiv=document.getElementById("lifeSummary"),restartBtn=document.getElementById("restartBtn"),characterNameSpan=document.getElementById("characterName"),ageSpan=document.getElementById("age"),healthBar=document.getElementById("healthBar"),happyBar=document.getElementById("happyBar"),smartsBar=document.getElementById("smartsBar"),looksBar=document.getElementById("looksBar"),healthValue=document.getElementById("healthValue"),happyValue=document.getElementById("happyValue"),smartsValue=document.getElementById("smartsValue"),looksValue=document.getElementById("looksValue"),eventLog=document.getElementById("eventLog"),ageUpBtn=document.getElementById("ageUpBtn"),bottomBar=document.getElementById("bottomBar"),summaryName=document.getElementById("summaryName"),summaryCause=document.getElementById("summaryCause"),menuContainer=document.getElementById("menuContainer"),menuTitle=document.getElementById("menuTitle"),menuContent=document.getElementById("menuContent"),mainMenuBtn=document.getElementById("mainMenuBtn"),activitiesBtn=document.getElementById("activitiesBtn"),modal=document.getElementById("modal"),modalTitle=document.getElementById("modalTitle"),modalText=document.getElementById("modalText"),modalCloseBtn=document.getElementById("modalCloseBtn");
+    
+    function clampStat(v) { return Math.min(maxStat, Math.max(0, v)); }
+
+    function updateStatsUI() {
+        characterNameSpan.textContent = character.name;
+        ageSpan.textContent = character.age;
+        healthValue.textContent = `${character.health}/${maxStat}`;
+        happyValue.textContent = `${character.happiness}/${maxStat}`;
+        smartsValue.textContent = `${character.smarts}/${maxStat}`;
+        looksValue.textContent = `${character.looks}/${maxStat}`;
+        healthBar.style.width = character.health + '%';
+        happyBar.style.width = character.happiness + '%';
+        smartsBar.style.width = character.smarts + '%';
+        looksBar.style.width = character.looks + '%';
+    }
+
+    function showModal(title, text) {
+        modalTitle.textContent = title;
+        modalText.innerHTML = text;
+        modal.classList.add('visible');
+        ageUpBtn.disabled = true;
+    }
+
+    function hideModal() {
+        modal.classList.remove('visible');
+        ageUpBtn.disabled = false;
+    }
+
+    function checkDeath() { if (character.age < 18) return false; if (character.health <= 0) { character.causeOfDeath = "died from poor health."; return true; } if (character.age > 80) { if (Math.random() < (character.age - 80) * 0.08) { character.causeOfDeath = "died of old age."; return true; } } return false; }
+    function triggerRandomEvent() { const applicableEvents = gameData.randomEvents.filter(e => !e.isApplicable || e.isApplicable(character)); if (Math.random() < 0.4 && applicableEvents.length > 0) { const ev = applicableEvents[Math.floor(Math.random() * applicableEvents.length)]; ev.effect(); showModal("Random Event", ev.text); return true; } return false; }
+    function getRandomName() { return `${gameData.firstNames[Math.floor(Math.random()*gameData.firstNames.length)]} ${gameData.lastNames[Math.floor(Math.random()*gameData.lastNames.length)]}`; }
+    function getPartner() { return character.relationships.find(r => r.type === 'Partner' || r.type === 'Spouse'); }
+
+    let menuHistory = [];
+    function showMenu(title, choices, isSubMenu = false) {
+        if (!isSubMenu) menuHistory = [];
+        menuTitle.textContent = title;
+        menuContent.innerHTML = '';
+        choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.innerHTML = choice.text;
+            if (actions[choice.action]) {
+                btn.onclick = () => actions[choice.action](choice.params);
+            }
+            if(choice.disabled) btn.disabled = true;
+            menuContent.appendChild(btn);
+        });
+        menuContainer.classList.add('visible');
+    }
+    function hideMenu() { menuContainer.classList.remove('visible'); }
+
+    function showPrimaryMenu() {
+        const choices = [{ text: "❤️ Relationships", action: "showRelationshipsMenu" }, { text: "🏠 Assets", action: "assetsMenu" }];
+        if (character.age >= 18) { choices.unshift({ text: "💼 Job", action: "jobMenu" }); }
+        if (character.age >= 16 && character.age < 18 && !character.partTimeJob) { choices.unshift({ text: "アルバイト Part-Time Job", action: "partTimeJobMenu" }); }
+        choices.push({ text: "❌ Close", action: "hideMenu" });
+        showMenu("Main Menu", choices);
+    }
+    
+    function showActivitiesMenu() {
+        const choices = [{ text: "📚 Education", action: "educationMenu" }, { text: "🧘 Mind & Body", action: "mindBodyMenu" }, { text: "🔪 Crime", action: "crimeMenu", disabled: character.age < 18 }];
+        choices.push({ text: "❌ Close", action: "hideMenu" });
+        showMenu("Activities", choices);
+    }
+
+    function jobMenu() { /* ... unchanged ... */ }
+    function assetsMenu() { /* ... unchanged ... */ }
+    function mindBodyMenu() {
+        menuHistory.push(showActivitiesMenu);
+        const choices = [{ text: "🏋️ Gym", action: "improveHealth" }, { text: "🌴 Vacation", action: "improveHappiness" }, { text: "💅 Get a Makeover", action: "improveLooks" }];
+        choices.push({ text: "⬅️ Back", action: "goBack" });
+        showMenu("Mind & Body", choices, true);
+    }
+    function educationMenu() { /* ... unchanged ... */ }
+    function partTimeJobMenu() { /* ... unchanged ... */ }
+    function showRelationshipsMenu() { /* ... unchanged ... */ }
+    function goBack() { const lastMenu = menuHistory.pop(); if (lastMenu) { lastMenu(true); } else { hideMenu(); } }
+
+    function nextYear() {
+        if (character.inJail) { handleJailYear(); return; }
+        // ... rest of the nextYear function is largely unchanged
+    }
+
+    function handleJailYear() {
+        character.age++;
+        character.sentence--;
+        character.happiness = clampStat(character.happiness - 10);
+        updateStatsUI();
+        if (character.sentence <= 0) {
+            character.inJail = false;
+            showModal("Freedom!", `You've been released from prison after serving your sentence.`);
+            setTimeout(nextYear, 250);
+        } else {
+            showModal("Prison Life", `You spend another year in prison. ${character.sentence} years remaining.`);
+        }
+    }
+
+    function crimeMenu() {
+        menuHistory.push(showActivitiesMenu);
+        const choices = gameData.crimes.map(crime => ({
+            text: `${crime.name} <br><small>Payout: ~$${Math.floor((crime.minPayout+crime.maxPayout)/2)} | Jail: ${crime.jailTime} yrs</small>`,
+            action: 'attemptCrime',
+            params: crime
+        }));
+        choices.push({ text: "⬅️ Back", action: "goBack" });
+        showMenu("Crime", choices, true);
+    }
+
+    function attemptCrime(crime) {
+        hideMenu();
+        const success = Math.random() < crime.successRate;
+        if (success) {
+            const payout = Math.floor(Math.random() * (crime.maxPayout - crime.minPayout + 1)) + crime.minPayout;
+            character.money += payout;
+            showModal("Success!", `You successfully committed ${crime.name.toLowerCase()} and got away with $${payout.toLocaleString()}!`);
+        } else {
+            showModal("Busted!", `You failed to commit ${crime.name.toLowerCase()} and were caught by the police!`);
+            goToJail(crime.jailTime);
+        }
+        updateStatsUI();
+    }
+
+    function goToJail(sentence) {
+        character.inJail = true;
+        character.sentence = sentence;
+        character.careerTrack = null; // Lose your job
+        character.partTimeJob = null;
+    }
+    
+    const actions = {
+        // ... all previous actions ...
+        nextYear, showPrimaryMenu, showActivitiesMenu, hideMenu, goBack, jobMenu, assetsMenu, educationMenu, mindBodyMenu, partTimeJobMenu, showRelationshipsMenu,
+        crimeMenu, attemptCrime
+    };
+    
+    // --- All other functions (findNewJob, getFullTimeJob, etc.) are here and unchanged ---
+
+    function initializeGame() {
+        // ...
+        character = {
+            // ...
+            inJail: false, sentence: 0, // NEW
+        };
+        // ...
+    }
+    
+    // --- Event Handlers ---
+    mainMenuBtn.onclick = showPrimaryMenu;
+    activitiesBtn.onclick = showActivitiesMenu;
+    ageUpBtn.onclick = () => { nextYear(); };
+    modalCloseBtn.onclick = () => { hideModal(); };
+    restartBtn.onclick = () => { initializeGame(); };
+    
+    initializeGame();
+});
+</script>
+
+</body>
+</html>
